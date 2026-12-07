@@ -1,0 +1,73 @@
+---
+import { services } from '../site';
+
+interface Props { kind: 'contact' | 'quote'; }
+
+const { kind } = Astro.props;
+const quote = kind === 'quote';
+const sharedEndpoint = import.meta.env.PUBLIC_FORM_ENDPOINT?.trim();
+const specificEndpoint = quote ? import.meta.env.PUBLIC_QUOTE_ENDPOINT?.trim() : import.meta.env.PUBLIC_CONTACT_ENDPOINT?.trim();
+const endpoint = specificEndpoint || sharedEndpoint || undefined;
+---
+
+<form class:list={['inquiry-form', { 'inquiry-form-quote': quote }]} data-inquiry-form={kind} action={endpoint} method="post" aria-labelledby="form-title">
+  <header class="inquiry-form-header">
+    <h2 id="form-title">{quote ? 'Votre brief' : 'Écrivez-nous'}<span>.</span></h2>
+    <p class="form-note">Les champs marqués d’un * sont obligatoires.</p>
+  </header>
+  <input type="hidden" name="type_demande" value={quote ? 'Devis' : 'Contact général'}>
+
+  {quote && (
+    <div class="form-block">
+      <fieldset aria-describedby="service-hint">
+        <legend>Quels services recherchez-vous ?</legend>
+        <p class="form-note" id="service-hint">Sélectionnez les expertises qui correspondent à votre projet.</p>
+        <div class="service-options">
+          {services.map(({ title }) => <label><input type="checkbox" name="services" value={title}> {title}</label>)}
+          <label><input type="checkbox" name="services" value="Autre demande"> Autre demande</label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="form-block">
+      <h3>Le projet</h3>
+      <label for="projet">Description du projet <span aria-hidden="true">*</span><textarea id="projet" name="message" rows="5" maxlength="5000" placeholder="Votre objectif, votre public et les livrables attendus" required></textarea></label>
+      <div class="form-grid">
+        <label for="budget">Budget estimé<input id="budget" name="budget" maxlength="100" placeholder="Ex. 15 000 MAD ou à définir"></label>
+        <label for="delai">Échéance souhaitée<input id="delai" name="echeance" maxlength="100" placeholder="Ex. juin ou dans trois mois"></label>
+      </div>
+    </div>
+  )}
+
+  <div class="form-block">
+    {quote && <h3>Vos coordonnées</h3>}
+    <div class="form-grid">
+      <label for="nom">Nom complet <span aria-hidden="true">*</span><input id="nom" name="nom" autocomplete="name" maxlength="120" required></label>
+      <label for="email">Adresse e-mail <span aria-hidden="true">*</span><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label for="organisation">Organisation<input id="organisation" name="organisation" autocomplete="organization" maxlength="150"></label>
+      <label for="telephone">Téléphone<input id="telephone" name="telephone" type="tel" autocomplete="tel" maxlength="50"></label>
+    </div>
+    {!quote && (
+      <>
+        <label for="sujet">Sujet <span aria-hidden="true">*</span>
+          <select id="sujet" name="sujet" required>
+            <option value="">Choisissez un sujet</option>
+            <option>Demande d’information</option>
+            <option>Partenariat</option>
+            <option>Autre demande</option>
+          </select>
+        </label>
+        <label for="projet">Message <span aria-hidden="true">*</span><textarea id="projet" name="message" rows="5" maxlength="5000" required></textarea></label>
+      </>
+    )}
+  </div>
+
+  <div hidden><label for="site_web">Site web<input id="site_web" name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
+  <div class="form-actions">
+    <button class="button button-primary" type="submit" disabled={!endpoint}>{quote ? 'Envoyer mon brief' : 'Envoyer mon message'}</button>
+    <p class="form-status" id="form-status" role="status" data-state={endpoint ? undefined : 'error'}>{endpoint ? '' : 'Le formulaire sera disponible après activation.'}</p>
+  </div>
+</form>
+
+<script>
+  import '../scripts/quote-form';
+</script>

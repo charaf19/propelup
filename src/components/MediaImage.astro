@@ -1,0 +1,13 @@
+---
+import { sitePath, type FeatureImage } from '../site';
+
+interface Props extends FeatureImage {
+  sizes?: string;
+  eager?: boolean;
+}
+
+const { image, alt, sizes = '(max-width: 640px) 92vw, 46vw', eager = false } = Astro.props;
+const asset = sitePath(`/assets/images/${image}`);
+---
+
+<img src={`${asset}-960.webp`} srcset={`${asset}-520.webp 520w, ${asset}-960.webp 960w, ${asset}-1200.webp 1200w`} sizes={sizes} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding={eager ? 'auto' : 'async'}>

@@ -1,0 +1,19 @@
+---
+import MediaImage from './MediaImage.astro';
+import { routes } from '../site';
+
+---
+
+<section class="section-space shell partners" id="partenaires" tabindex="-1" aria-labelledby="impact-title">
+  <div class="impact" id="impact" tabindex="-1">
+    <div class="impact-image" data-reveal="image">
+      <MediaImage image="impact" alt="Un groupe échange autour d’une table en prenant des notes." sizes="(max-width: 760px) 92vw, 62vw" />
+    </div>
+    <div class="impact-copy" data-reveal>
+      <p class="eyebrow">Coopératives &amp; projets à impact</p>
+      <h2 id="impact-title">Accompagnement dédié et valorisation<span>.</span></h2>
+      <p>Nous aidons les coopératives et les organisations à impact à clarifier leur message, à créer des supports adaptés à leurs moyens et à rendre leurs initiatives plus visibles auprès des publics qui comptent pour elles.</p>
+      <a class="text-link" href={routes.contact}>Échanger sur votre projet</a>
+    </div>
+  </div>
+</section>

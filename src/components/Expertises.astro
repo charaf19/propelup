@@ -1,0 +1,54 @@
+---
+import MediaImage from './MediaImage.astro';
+import { routes, services } from '../site';
+import '../styles/expertise.css';
+---
+
+<section class="expertises section-space" id="expertises" tabindex="-1" aria-labelledby="expertises-title">
+  <div class="shell">
+    <div class="section-heading" data-reveal>
+      <h2 id="expertises-title">Nos expertises<span>.</span></h2>
+      <div class="section-aside">
+        <p>De la stratégie à la production, découvrez les métiers que nous réunissons pour faire avancer votre projet.</p>
+        <a class="text-link" href={routes.services}>Explorer nos expertises</a>
+      </div>
+    </div>
+    <details class="toolbox" data-toolbox data-reveal>
+      <summary class="toolbox-lid">
+        <svg class="icon toolbox-mark" aria-hidden="true"><use href="#icon-toolbox" /></svg>
+        <span class="toolbox-label">
+          <span class="toolbox-open-label">Ouvrir la boîte à outils</span>
+          <span class="toolbox-close-label">Refermer la boîte à outils</span>
+        </span>
+        <span class="toolbox-latch" aria-hidden="true"></span>
+      </summary>
+      <div class="toolbox-drawer">
+        <div class="toolbox-tools" role="group" aria-label="Choisir une expertise">
+          {services.map(({ id, icon, title }, index) => (
+            <button type="button" data-tool={id} aria-controls={id} aria-pressed={index === 0 ? 'true' : 'false'}>
+              <svg class="icon" aria-hidden="true"><use href={`#icon-${icon}`} /></svg>
+              <span>{title}</span>
+              <svg class="icon toolbox-tool-arrow" aria-hidden="true"><use href="#icon-arrow" /></svg>
+            </button>
+          ))}
+        </div>
+        <div class="toolbox-previews">
+          {services.map(({ id, title, description, image, alt }) => (
+            <article class="toolbox-panel" id={id} tabindex="-1" aria-labelledby={`${id}-preview-title`} data-tool-panel>
+              <div class="toolbox-image"><MediaImage {image} {alt} sizes="(max-width: 760px) 84vw, 52vw" /></div>
+              <div class="toolbox-caption">
+                <h3 id={`${id}-preview-title`}>{title}</h3>
+                <p>{description}</p>
+                <a class="text-link" href={`${routes.services}#${id}`}>Découvrir cette expertise <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg></a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<script>
+  import '../scripts/toolbox';
+</script>

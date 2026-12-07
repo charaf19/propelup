@@ -1,0 +1,26 @@
+---
+import { routes, sitePath } from '../site';
+
+const poster = sitePath('/assets/images/working-together');
+---
+
+<section class="opening home-opening" id="hero" tabindex="-1" aria-labelledby="hero-title">
+  <div class="hero-stage">
+    <div class="hero-backdrop" aria-hidden="true">
+      <img src={`${poster}-960.webp`} srcset={`${poster}-640.webp 640w, ${poster}-960.webp 960w`} sizes="100vw" width="960" height="640" alt="" fetchpriority="high">
+      <video class="hero-video" data-src={sitePath('/assets/videos/creative-work.mp4')} preload="none" muted loop playsinline></video>
+    </div>
+    <div class="shell hero">
+      <div class="hero-copy">
+        <h1 id="hero-title"><span class="hero-line">Faites avancer</span> <span class="hero-line">votre <span class="hero-focus" data-cursor><span class="hero-focus-word">marque.</span></span></span></h1>
+        <div class="hero-actions">
+          <a class="button button-primary" href={routes.quote}>Demander un devis</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/hero-video';
+</script>

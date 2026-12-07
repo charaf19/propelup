@@ -1,0 +1,25 @@
+---
+import MediaImage from './MediaImage.astro';
+import type { FeatureImage } from '../site';
+
+interface Props extends FeatureImage {
+  title: string;
+  label: string;
+  description: string;
+}
+
+const { title, label, description, image, alt } = Astro.props;
+---
+
+<header class="page-intro">
+  <div class="shell page-intro-grid">
+    <div class="page-intro-copy">
+      <p class="eyebrow">{label}</p>
+      <h1>{title}<span>.</span></h1>
+      <p>{description}</p>
+    </div>
+    <div class="page-intro-image">
+      <MediaImage image={image} alt={alt} sizes="(max-width: 760px) 92vw, 52vw" eager />
+    </div>
+  </div>
+</header>

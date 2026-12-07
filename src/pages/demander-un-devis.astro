@@ -1,0 +1,22 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import InquiryForm from '../components/InquiryForm.astro';
+import { routes } from '../site';
+---
+
+<SiteLayout title="Demander un devis — PropelUp Agency" description="Présentez votre projet à PropelUp Agency, précisez vos besoins, votre budget et vos délais pour commencer la collaboration." surface="cinematic">
+  <header class="quote-intro">
+    <div class="shell quote-intro-grid">
+      <h1>Demander<br>un devis<span>.</span></h1>
+      <p>Présentez votre projet, même s’il en est à ses premières idées. Votre brief nous aide à préparer le premier échange.</p>
+    </div>
+  </header>
+  <section class="shell section-space quote-page-grid" aria-labelledby="form-title">
+    <aside class="quote-guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">Pour cadrer le projet</h2>
+      <p>Indiquez à qui vous souhaitez vous adresser, les supports dont vous avez besoin et vos contraintes de calendrier.</p>
+      <a class="text-link" href={routes.contact}>Pour une question générale, contactez-nous</a>
+    </aside>
+    <InquiryForm kind="quote" />
+  </section>
+</SiteLayout>

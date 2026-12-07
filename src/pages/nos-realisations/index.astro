@@ -1,0 +1,30 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageCTA from '../../components/PageCTA.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { filters, projects } from '../../portfolio';
+---
+
+<SiteLayout title="Nos réalisations — PropelUp Agency" description="Explorez des concepts fictifs pour les services de PropelUp Agency en identité, digital, audiovisuel et événementiel." image="digital" imageAlt="Un tableau de bord sur un ordinateur portable.">
+  <header class="work-masthead">
+    <div class="shell work-masthead-inner">
+      <h1>Nos réalisations<span>.</span></h1>
+      <p>Explorez des concepts de démonstration, de l’identité visuelle à l’événement. Les photographies illustrent les pistes créatives.</p>
+    </div>
+  </header>
+  <section class="shell work-list" aria-labelledby="projects-title">
+    <h2 id="projects-title" class="sr-only">Projets par expertise</h2>
+    <div class="project-filters" data-project-filters aria-label="Filtrer les projets" role="group">
+      {filters.map(({ id, label }) => <button type="button" id={id === 'all' ? undefined : id} data-filter={id} aria-pressed={id === 'all' ? 'true' : 'false'} disabled>{label}</button>)}
+    </div>
+    <p class="sr-only" data-project-status role="status"></p>
+    <div class="project-grid">
+      {projects.map((project, index) => <ProjectCard {project} eager={index === 0} />)}
+    </div>
+  </section>
+  <PageCTA />
+</SiteLayout>
+
+<script>
+  import '../../scripts/portfolio-filter';
+</script>

@@ -1,0 +1,31 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import PageIntro from '../components/PageIntro.astro';
+import PageCTA from '../components/PageCTA.astro';
+import Partners from '../components/Partners.astro';
+import { routes } from '../site';
+
+const steps = [
+  { title: 'Comprendre', text: 'Nous partons de votre objectif, de votre public et des usages concrets de chaque support.' },
+  { title: 'Concevoir', text: 'Nous traduisons le brief en une direction claire, en associant les métiers qui servent le projet.' },
+  { title: 'Déployer', text: 'Nous adaptons les formats au web, à l’impression ou au terrain, puis préparons les éléments à transmettre à votre équipe.' },
+];
+---
+
+<SiteLayout title="Qui sommes-nous — PropelUp Agency" description="Découvrez l’approche de PropelUp Agency, de la stratégie aux supports, et son accompagnement des organisations à impact." image="impact" imageAlt="Plusieurs personnes échangent autour d’une table." surface="cinematic">
+  <PageIntro label="Qui sommes-nous" title="Une agence pour vos idées" description="PropelUp réunit stratégie, création et production pour accompagner vos projets, du premier brief jusqu’à leur mise en ligne, leur impression ou leur lancement." image="impact" alt="Plusieurs personnes échangent autour d’une table." />
+  <section class="approach section-space" aria-labelledby="approach-title">
+    <div class="shell">
+      <div class="section-heading">
+        <h2 id="approach-title">Notre approche<span>.</span></h2>
+        <p>Nous choisissons les supports après avoir clarifié ce que votre projet doit accomplir.</p>
+      </div>
+      <div class="approach-grid">
+        {steps.map(({ title, text }) => <article data-reveal><h3>{title}</h3><p>{text}</p></article>)}
+      </div>
+      <a class="text-link approach-link" href={routes.services}>Voir ce que nous faisons</a>
+    </div>
+  </section>
+  <Partners />
+  <PageCTA />
+</SiteLayout>

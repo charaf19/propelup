@@ -1,0 +1,18 @@
+---
+import Brand from './Brand.astro';
+import { navigation, routes } from '../site';
+---
+
+<footer class="site-footer">
+  <div class="shell footer-inner">
+    <Brand />
+    <nav aria-label="Navigation de pied de page">
+      {navigation.map(({ href, label }) => <a href={href}>{label}</a>)}
+      <a href={routes.partners}>Projets à impact</a>
+    </nav>
+    <div class="footer-meta">
+      <small>© PropelUp Agency</small>
+      <button type="button" class="motion-toggle" data-motion-toggle aria-pressed="false" hidden>Réduire les animations</button>
+    </div>
+  </div>
+</footer>

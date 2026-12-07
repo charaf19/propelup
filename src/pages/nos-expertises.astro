@@ -1,0 +1,43 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import PageCTA from '../components/PageCTA.astro';
+import MediaImage from '../components/MediaImage.astro';
+import { projects, projectPath } from '../portfolio';
+import { services } from '../site';
+import '../styles/expertise.css';
+---
+
+<SiteLayout title="Nos expertises — PropelUp Agency" description="Explorez les huit expertises de PropelUp Agency en communication, de la stratégie digitale à la production et à l’accompagnement." image="workshop" imageAlt="Des participants échangent autour d’une table de travail." surface="cinematic">
+  <section class="expertise-masthead" aria-labelledby="expertise-page-title">
+    <div class="expertise-masthead-image" aria-hidden="true"><MediaImage image="workshop" alt="" sizes="100vw" eager /></div>
+    <div class="shell expertise-masthead-copy">
+      <h1 id="expertise-page-title">Nos <span>expertises.</span></h1>
+      <p>Huit métiers pour donner forme à votre projet, de la stratégie aux supports et du lancement à leur prise en main.</p>
+      <a class="text-link" href="#index-expertises">Parcourir les expertises <svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg></a>
+    </div>
+  </section>
+  <nav class="expertise-jump" id="index-expertises" aria-label="Accès direct aux expertises">
+    <ul class="shell">
+      {services.map(({ id, title }) => <li><a href={`#${id}`}><span>{title}</span><svg class="icon" aria-hidden="true"><use href="#icon-arrow" /></svg></a></li>)}
+    </ul>
+  </nav>
+  {services.map(({ id, icon, title, description, image, alt, detail, deliverables, example }) => {
+    const project = projects.find(({ slug }) => slug === example);
+    const feature = id === 'identite-visuelle' || id === 'audiovisuel';
+    return (
+      <section class:list={['expertise-chapter', { 'expertise-chapter-feature': feature }]} id={id} tabindex="-1" aria-labelledby={`${id}-title`}>
+        <div class="shell expertise-chapter-grid">
+          <div class="expertise-chapter-copy" data-reveal>
+            <svg class="icon expertise-chapter-icon" aria-hidden="true"><use href={`#icon-${icon}`} /></svg>
+            <h2 id={`${id}-title`}>{title}<span>.</span></h2>
+            <p>{description} {detail}</p>
+            <ul class="deliverables" aria-label="Exemples de livrables">{deliverables.map((item) => <li>{item}</li>)}</ul>
+            {project && <a class="text-link" href={projectPath(project.slug)}>Voir l’exemple « {project.title} »</a>}
+          </div>
+          <div class="expertise-chapter-image" data-reveal="image"><MediaImage {image} {alt} sizes={feature ? '92vw' : '(max-width: 760px) 92vw, 61vw'} /></div>
+        </div>
+      </section>
+    );
+  })}
+  <PageCTA />
+</SiteLayout>

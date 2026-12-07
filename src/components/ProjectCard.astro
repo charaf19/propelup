@@ -1,0 +1,30 @@
+---
+import MediaImage from './MediaImage.astro';
+import { projectPath, type Project } from '../portfolio';
+
+interface Props {
+  project: Project;
+  eager?: boolean;
+}
+
+const { project, eager = false } = Astro.props;
+---
+
+<article class="project-card" data-project={project.category}>
+  <a href={projectPath(project.slug)}>
+    <div class="project-image">
+      <MediaImage image={project.image} alt="" sizes="(max-width: 680px) 94vw, (max-width: 1100px) 54vw, 720px" {eager} />
+    </div>
+    <div class="project-caption">
+      <div class="project-meta-line"><p class="project-discipline">{project.disciplines}</p>{!project.client && <span>Concept</span>}</div>
+      <h3>{project.title}</h3>
+      <div class="project-reveal">
+        <div>
+          {project.client && <p class="project-client">{project.client}</p>}
+          <p>{project.summary}</p>
+          <span class="project-discover" aria-hidden="true">Découvrir le projet</span>
+        </div>
+      </div>
+    </div>
+  </a>
+</article>

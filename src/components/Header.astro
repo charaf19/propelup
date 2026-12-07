@@ -1,0 +1,26 @@
+---
+import Brand from './Brand.astro';
+import { navigation, routes } from '../site';
+
+const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
+---
+
+<header class="site-header">
+  <div class="shell header-inner">
+    <Brand />
+    <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>
+      <svg class="icon menu-open-icon" aria-hidden="true"><use href="#icon-menu"/></svg>
+      <svg class="icon menu-close-icon" aria-hidden="true"><use href="#icon-close"/></svg>
+      <span>Menu</span>
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Navigation principale">
+      {navigation.map(({ href, label }) => (
+        <a href={href} class:list={{ 'nav-quote': href === routes.quote }} aria-current={href === currentPath ? 'page' : href === routes.work && currentPath.startsWith(routes.work) ? 'location' : undefined}>{label}</a>
+      ))}
+    </nav>
+  </div>
+</header>
+
+<script>
+  import "../scripts/navigation";
+</script>

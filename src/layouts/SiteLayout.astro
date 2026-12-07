@@ -1,0 +1,73 @@
+---
+import Icons from '../components/Icons.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { sitePath } from '../site';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  imageAlt?: string;
+  surface?: 'cinematic' | 'editorial';
+}
+
+const { title, description, image = 'working-together', imageAlt = 'Deux personnes échangent devant un ordinateur portable, vu du dessus.', surface = 'editorial' } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
+const shareImage = new URL(sitePath(`/assets/images/${image}-960.webp`), canonical);
+---
+
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content={description}>
+  <meta name="theme-color" content="#141c31">
+  <link rel="canonical" href={canonical}>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content={title}>
+  <meta property="og:description" content={description}>
+  <meta property="og:url" content={canonical}>
+  <meta property="og:image" content={shareImage}>
+  <meta property="og:image:alt" content={imageAlt}>
+  <title>{title}</title>
+  <link rel="icon" type="image/svg+xml" href={sitePath('/assets/propelup.svg')}>
+  <link rel="preload" href={sitePath('/assets/fonts/bricolagegrotesque.woff2')} as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href={sitePath('/assets/site.css')}>
+  <link rel="stylesheet" href={sitePath('/assets/experience.css')}>
+  <noscript><style is:inline>
+    .project-filters { display: none; }
+    @media (max-width: 880px) {
+      .site-header { position: relative; }
+      .menu-toggle[hidden] + .site-nav { display: flex; }
+      body[data-surface='editorial'] > main { padding-top: 0; }
+    }
+  </style></noscript>
+  <script is:inline>
+    try {
+      if (localStorage.getItem('propelup-motion') === 'off') document.documentElement.dataset.motion = 'off';
+    } catch {}
+  </script>
+  <script>
+    import '../scripts/motion';
+    import '../scripts/motion-preference';
+    import '../scripts/cursor';
+  </script>
+</head>
+<body data-surface={surface}>
+  <Icons />
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <button class="skip-link skip-motion" type="button" data-motion-toggle aria-pressed="false" hidden>Réduire les animations</button>
+  <Header />
+  <main id="contenu" tabindex="-1">
+    <slot />
+  </main>
+  <Footer />
+  <div class="cursor-system" aria-hidden="true">
+    <canvas class="cursor-trail"></canvas>
+    <div class="cursor-point"></div>
+  </div>
+</body>
+</html>

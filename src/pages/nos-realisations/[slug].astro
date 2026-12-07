@@ -1,0 +1,50 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageCTA from '../../components/PageCTA.astro';
+import MediaImage from '../../components/MediaImage.astro';
+import { projects, projectPath } from '../../portfolio';
+import { routes } from '../../site';
+
+export const getStaticPaths = () => projects.map((project, index) => ({
+  params: { slug: project.slug },
+  props: { project, next: projects[(index + 1) % projects.length] },
+}));
+
+const { project, next } = Astro.props;
+---
+
+<SiteLayout title={`${project.title} — ${project.client ? 'Étude de cas' : 'Concept de démonstration'} | PropelUp Agency`} description={project.summary} image={project.image} imageAlt={project.alt} surface="cinematic">
+  <header class="case-cover">
+    <div class="case-cover-media"><MediaImage image={project.image} alt={project.alt} sizes="100vw" eager /></div>
+    <div class="shell case-cover-copy">
+      <a class="back-link" href={routes.work}>Toutes les réalisations</a>
+      <p class="eyebrow">{project.client ? project.client : 'Concept de démonstration'}</p>
+      <h1>{project.title}<span>.</span></h1>
+    </div>
+  </header>
+  <section class="shell section-space case-brief" aria-labelledby="case-title">
+    <div class="case-brief-lead" data-reveal>
+      <p class="project-discipline">{project.disciplines}</p>
+      <h2 id="case-title">Le brief<span>.</span></h2>
+      <p>{project.summary}</p>
+      <ul class="deliverables" aria-label="Livrables">{project.deliverables.map((item) => <li>{item}</li>)}</ul>
+    </div>
+    <div class="case-brief-story">
+      <div data-reveal><h3>Contexte et objectifs</h3><p>{project.brief}</p></div>
+      <div data-reveal><h3>Concept créatif</h3><p>{project.direction}</p></div>
+      <div data-reveal><h3>{project.client ? 'Stratégie et exécution' : 'Stratégie et exécution proposées'}</h3><p>{project.execution}</p></div>
+      {project.results && <div data-reveal><h3>Résultats et impact</h3><p>{project.results}</p></div>}
+    </div>
+  </section>
+  <section class="shell case-gallery" aria-labelledby="case-gallery-title">
+    <div class="section-heading">
+      <h2 id="case-gallery-title">{project.client ? 'Le projet en images' : 'Références visuelles'}<span>.</span></h2>
+      {!project.client && <p>Photographies d’illustration du concept.</p>}
+    </div>
+    <div class="case-gallery-grid">
+      {project.gallery.map(({ image, alt }) => <div class="case-gallery-image" data-reveal="image"><MediaImage {image} {alt} /></div>)}
+    </div>
+  </section>
+  <a class="case-next shell" href={projectPath(next.slug)}><span>Projet suivant</span><strong>{next.title}</strong></a>
+  <PageCTA />
+</SiteLayout>

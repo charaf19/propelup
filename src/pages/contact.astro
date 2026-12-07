@@ -1,0 +1,32 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import InquiryForm from '../components/InquiryForm.astro';
+import { routes } from '../site';
+
+const email = import.meta.env.PUBLIC_CONTACT_EMAIL?.trim();
+const phone = import.meta.env.PUBLIC_CONTACT_PHONE?.trim();
+const location = import.meta.env.PUBLIC_CONTACT_LOCATION?.trim();
+const social = [
+  { label: 'Instagram', href: import.meta.env.PUBLIC_INSTAGRAM_URL?.trim() },
+  { label: 'LinkedIn', href: import.meta.env.PUBLIC_LINKEDIN_URL?.trim() },
+];
+---
+
+<SiteLayout title="Contact — PropelUp Agency" description="Contactez PropelUp Agency pour une question générale, un partenariat ou un premier échange." surface="cinematic">
+  <section class="contact-page section-space" aria-labelledby="contact-page-title">
+    <div class="shell contact-page-grid">
+      <div class="contact-page-info">
+        <h1 id="contact-page-title">Contact<span>.</span></h1>
+        <p>Pour une question, un partenariat ou un premier échange avec l’agence.</p>
+        <dl class="contact-directory">
+          <div><dt>Écrire</dt><dd>{email ? <a href={`mailto:${email}`}>{email}</a> : <span>bonjour@propelup.example <small>Adresse de démonstration</small></span>}</dd></div>
+          <div><dt>Appeler</dt><dd>{phone ? <a href={`tel:${phone.replace(/[^+\d]/g, '')}`}>{phone}</a> : 'Numéro à renseigner'}</dd></div>
+          <div><dt>Nous trouver</dt><dd>{location || 'Adresse à renseigner'}</dd></div>
+          <div><dt>Suivre l’agence</dt><dd><ul>{social.map(({ label, href }) => <li>{href ? <a href={href}>{label}</a> : <span>{label} <small>Profil à renseigner</small></span>}</li>)}</ul></dd></div>
+        </dl>
+        <a class="text-link" href={routes.quote}>Vous avez un projet ? Demander un devis</a>
+      </div>
+      <InquiryForm kind="contact" />
+    </div>
+  </section>
+</SiteLayout>
