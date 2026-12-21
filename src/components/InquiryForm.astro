@@ -5,9 +5,7 @@ interface Props { kind: 'contact' | 'quote'; }
 
 const { kind } = Astro.props;
 const quote = kind === 'quote';
-const sharedEndpoint = import.meta.env.PUBLIC_FORM_ENDPOINT?.trim();
-const specificEndpoint = quote ? import.meta.env.PUBLIC_QUOTE_ENDPOINT?.trim() : import.meta.env.PUBLIC_CONTACT_ENDPOINT?.trim();
-const endpoint = specificEndpoint || sharedEndpoint || undefined;
+const endpoint = '/api/inquiries';
 ---
 
 <form class:list={['inquiry-form', { 'inquiry-form-quote': quote }]} data-inquiry-form={kind} action={endpoint} method="post" aria-labelledby="form-title">
@@ -16,6 +14,8 @@ const endpoint = specificEndpoint || sharedEndpoint || undefined;
     <p class="form-note">Les champs marqués d’un * sont obligatoires.</p>
   </header>
   <input type="hidden" name="type_demande" value={quote ? 'Devis' : 'Contact général'}>
+  <input type="hidden" name="kind" value={kind}>
+  <input type="hidden" name="request_id" value={crypto.randomUUID()}>
 
   {quote && (
     <div class="form-block">

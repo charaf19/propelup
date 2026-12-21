@@ -1,0 +1,43 @@
+---
+import Brand from '../components/Brand.astro';
+import Icons from '../components/Icons.astro';
+import '../styles/admin.css';
+interface Props { title: string; description?: string; }
+const { title, description } = Astro.props;
+const admin = Astro.locals.admin;
+const path = Astro.url.pathname;
+const tabs = [
+  ['/admin/', 'Vue d’ensemble', 'chart'], ['/admin/demandes/?kind=quote', 'Demandes de devis', 'print'],
+  ['/admin/demandes/?kind=contact', 'Messages', 'training'], ['/admin/articles/', 'Articles du blog', 'design'],
+  ['/admin/images/', 'Images du site', 'video'], ['/admin/compte/', 'Mon compte', 'web'],
+];
+---
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow">
+    <title>{title} — Administration PropelUp</title>
+    <link rel="icon" href="/assets/propelup.svg"><link rel="stylesheet" href="/assets/site.css">
+  </head>
+  <body class:list={['admin-app', { 'admin-login-page': !admin }]}>
+    <Icons />
+    <a class="skip-link" href="#admin-main">Aller au contenu</a>
+    {admin && <aside class="admin-sidebar">
+      <Brand /><span class="admin-space-label">Espace de gestion</span>
+      <nav aria-label="Administration">{tabs.map(([href, label, icon]) => {
+        const url = new URL(href, Astro.url);
+        const selected = url.pathname === '/admin/' ? path === url.pathname : path.startsWith(url.pathname) && (!url.search || url.searchParams.get('kind') === Astro.url.searchParams.get('kind'));
+        return <a href={href} aria-current={selected ? 'page' : undefined}><svg class="icon" aria-hidden="true"><use href={`#icon-${icon}`} /></svg>{label}</a>;
+      })}</nav>
+      <div class="admin-sidebar-bottom"><a href="/">Voir le site <span aria-hidden="true">↗</span></a><small>{admin.email}</small>
+        <form action="/admin/action" method="post"><input type="hidden" name="csrf" value={admin.csrf}><input type="hidden" name="intent" value="logout"><button type="submit">Se déconnecter</button></form>
+      </div>
+    </aside>}
+    <main id="admin-main" class="admin-main" tabindex="-1">
+      <header class="admin-page-header"><div><p class="admin-kicker">PropelUp Agency</p><h1>{title}</h1>{description && <p>{description}</p>}</div><slot name="actions" /></header>
+      {Astro.url.searchParams.has('saved') && <p class="admin-notice" role="status">Vos modifications ont été enregistrées.</p>}
+      <slot />
+    </main>
+    <script>import '../scripts/admin';</script>
+  </body>
+</html>

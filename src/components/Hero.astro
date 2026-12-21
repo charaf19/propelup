@@ -1,13 +1,16 @@
 ---
 import { routes, sitePath } from '../site';
+import { imageOverride, mediaURL } from '../server/content';
 
 const poster = sitePath('/assets/images/working-together');
+const posterOverride = await imageOverride('working-together');
+const printOverride = await imageOverride('print');
 ---
 
 <section class="opening home-opening" id="hero" tabindex="-1" aria-labelledby="hero-title">
-  <div class="hero-stage">
+  <div class="hero-stage" style={printOverride ? `--hero-print: url('${mediaURL(printOverride.id)}')` : undefined}>
     <div class="hero-backdrop" aria-hidden="true">
-      <img src={`${poster}-960.webp`} srcset={`${poster}-640.webp 640w, ${poster}-960.webp 960w`} sizes="100vw" width="960" height="640" alt="" fetchpriority="high">
+      <img src={posterOverride ? mediaURL(posterOverride.id) : `${poster}-960.webp`} sizes="100vw" width="960" height="640" alt="" fetchpriority="high">
       <video class="hero-video" data-src={sitePath('/assets/videos/creative-work.mp4')} preload="none" muted loop playsinline></video>
     </div>
     <div class="shell hero">

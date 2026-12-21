@@ -5,3 +5,5 @@ dist/
 .env.*
 !.env.example
 *.zip
+data/
+admin-access.txt

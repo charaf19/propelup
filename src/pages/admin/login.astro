@@ -1,0 +1,38 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { query, rateLimit } from '../../server/db';
+import { sameOrigin, login, verifyPassword, digest } from '../../server/auth';
+import { readForm, field } from '../../server/forms';
+if (Astro.locals.admin) return Astro.redirect('/admin/');
+let error = '';
+const configured = (await query('SELECT id FROM admins LIMIT 1')).length > 0;
+if (Astro.request.method === 'POST') {
+  try {
+    if (!sameOrigin(Astro)) throw new Error('Origine invalide.');
+    const data = await readForm(Astro.request, 10000);
+    const email = field(data, 'email', 254, true).toLowerCase();
+    if (!await rateLimit(`login:${digest(Astro.clientAddress)}`, 10, 15) || !await rateLimit(`account:${digest(email)}`, 10, 15)) {
+      Astro.response.status = 429;
+      error = 'Trop de tentatives. Réessayez dans 15 minutes.';
+    } else {
+      const [admin] = await query<{ id: string; password: string }>('SELECT id, password FROM admins WHERE email = ?', [email]);
+      const valid = await verifyPassword(field(data, 'password', 200, true), admin?.password || `${'0'.repeat(32)}:${'0'.repeat(128)}`);
+      if (admin && valid) { await login(Astro, admin.id); return Astro.redirect('/admin/', 303); }
+      error = 'Adresse e-mail ou mot de passe incorrect.';
+      Astro.response.status = 401;
+    }
+  } catch { error = 'Connexion impossible. Vérifiez vos informations puis réessayez.'; Astro.response.status = 400; }
+}
+---
+<AdminLayout title="Votre espace, vos projets." description="Connectez-vous pour gérer les contenus et les demandes de votre agence.">
+  <form class="admin-panel admin-login" method="post">
+    <h2>Connexion</h2>
+    {Astro.url.searchParams.has('changed') && <p class="admin-notice">Mot de passe modifié. Reconnectez-vous.</p>}
+    {error && <p class="admin-error" role="alert">{error}</p>}
+    {!configured && <p class="admin-error">L’accès administrateur doit être initialisé avec les paramètres de déploiement.</p>}
+    <label>Adresse e-mail<input type="email" name="email" autocomplete="username" required maxlength="254"></label>
+    <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required maxlength="200"></label>
+    <button class="admin-button" disabled={!configured}>Se connecter <span aria-hidden="true">→</span></button>
+    <a href="/">Retour au site</a>
+  </form>
+</AdminLayout>

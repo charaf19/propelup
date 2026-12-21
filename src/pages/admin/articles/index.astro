@@ -1,0 +1,10 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { query } from '../../../server/db';
+import { dateLabel, mediaURL, type Post } from '../../../server/content';
+const posts = await query<Post>('SELECT id, slug, title, excerpt, cover_id, status, updated_at FROM posts ORDER BY updated_at DESC');
+---
+<AdminLayout title="Articles du blog" description="Vos idées, de la première version à la publication.">
+  <a class="admin-button" slot="actions" href="/admin/articles/nouveau/">Nouvel article +</a>
+  <div class="admin-panel">{posts.length ? <div class="admin-table-wrap"><table><thead><tr><th>Article</th><th>Statut</th><th>Dernière modification</th><th>Action</th></tr></thead><tbody>{posts.map(post => <tr><td><div class="admin-post-title">{post.cover_id && <img src={mediaURL(post.cover_id, 520)} alt="" width="72" height="55" />}<a href={`/admin/articles/${post.id}/`}>{post.title}</a></div></td><td><span class:list={['admin-badge', post.status]}>{post.status === 'published' ? 'Publié' : 'Brouillon'}</span></td><td>{dateLabel(post.updated_at)}</td><td><a href={`/admin/articles/${post.id}/`}>Modifier →</a></td></tr>)}</tbody></table></div> : <div class="admin-empty"><h2>Le premier article est à vous.</h2><p>Partagez un conseil, une actualité ou les coulisses de l’agence.</p><a class="admin-button" href="/admin/articles/nouveau/">Écrire un article</a></div>}</div>
+</AdminLayout>

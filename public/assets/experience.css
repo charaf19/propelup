@@ -3,7 +3,7 @@
 
 @supports (backdrop-filter: blur(10px)) {
   .site-header { background: #141c31a8; backdrop-filter: blur(18px) saturate(120%); }
-  @media (max-width: 880px) {
+  @media (max-width: 1020px) {
     .menu-toggle:not([hidden]) + .site-nav { background: #141c31f0; backdrop-filter: blur(17px); }
   }
 }
@@ -47,7 +47,7 @@ html[data-cursor-active], html[data-cursor-active] * { cursor: none !important; 
 .hero-video[data-visible] { opacity: 1; }
 .hero-backdrop::after {
   content: '';
-  background: linear-gradient(135deg, #f2654b66, transparent 72%), url('images/print-960.webp') right center / auto 110% no-repeat, var(--coral);
+  background: linear-gradient(135deg, #f2654b66, transparent 72%), var(--hero-print, url('images/print-960.webp')) right center / auto 110% no-repeat, var(--coral);
   clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
   opacity: 0;
 }
@@ -154,7 +154,7 @@ html[data-cursor-active], html[data-cursor-active] * { cursor: none !important; 
 .case-next strong { width: fit-content; font: 790 clamp(1.7rem, 5vw, 3.8rem)/1.08 var(--heading); letter-spacing: -.04em; }
 .case-next:is(:hover,:focus-visible) strong { color: var(--coral-ink); }
 
-@media (max-width: 880px) {
+@media (max-width: 1020px) {
   .hero { min-height: clamp(570px, 87svh, 760px); padding: calc(var(--nav-clearance) + 40px) 0 46px; }
   .hero-stage::before { background: linear-gradient(90deg, #141c31ed, #141c31a3), linear-gradient(0deg, #141c31d8 4%, #141c3149 62%); }
   .hero-backdrop img, .hero-video { object-position: 61% 50%; }

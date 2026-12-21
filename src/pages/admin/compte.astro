@@ -1,0 +1,11 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminFields from '../../components/AdminFields.astro';
+---
+<AdminLayout title="Mon compte" description={Astro.locals.admin?.email}>
+  <form class="admin-panel admin-account" action="/admin/action" method="post" data-admin-form><AdminFields intent="password" /><h2>Changer le mot de passe</h2>
+    <label>Mot de passe actuel<input type="password" name="current_password" autocomplete="current-password" required maxlength="200"></label>
+    <label>Nouveau mot de passe<input type="password" name="password" autocomplete="new-password" required minlength="14" maxlength="200"></label>
+    <p class="admin-help">Utilisez au moins 14 caractères. Après modification, toutes les sessions devront se reconnecter.</p><p data-form-feedback role="status"></p><button class="admin-button">Modifier le mot de passe</button>
+  </form>
+</AdminLayout>

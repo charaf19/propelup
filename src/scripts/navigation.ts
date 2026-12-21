@@ -3,7 +3,7 @@ const nav = document.querySelector<HTMLElement>('#site-nav');
 const header = document.querySelector<HTMLElement>('.site-header');
 
 if (menuToggle && nav && header) {
-  const mobile = window.matchMedia('(max-width: 880px)');
+  const mobile = window.matchMedia('(max-width: 1020px)');
 
   function setMenu(open: boolean) {
     menuToggle?.setAttribute('aria-expanded', String(open));

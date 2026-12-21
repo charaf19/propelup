@@ -1,0 +1,15 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { query } from '../../server/db';
+import { mediaURL, dateLabel, type Post } from '../../server/content';
+import '../../styles/blog.css';
+const page = Math.max(1, Math.floor(Number(Astro.url.searchParams.get('page')) || 1));
+const posts = await query<Post>(`SELECT id, slug, title, excerpt, cover_id, published_at FROM posts WHERE status = 'published' ORDER BY published_at DESC LIMIT 13 OFFSET ${Math.min(page - 1, 100000) * 12}`);
+---
+<SiteLayout title="Le journal — PropelUp Agency" description="Actualités, conseils et coulisses de PropelUp Agency.">
+  <section class="shell section-space blog-intro"><p class="eyebrow">Le journal</p><h1>Des idées à partager<span>.</span></h1><p>Actualités, conseils et coulisses de l’agence.</p></section>
+  <section class="shell blog-list" aria-label="Articles du journal">
+    {posts.length ? posts.slice(0,12).map(post => <article><a href={`/blog/${post.slug}/`}>{post.cover_id && <img src={mediaURL(post.cover_id)} alt="" width="960" height="640" loading="lazy" />}<time datetime={post.published_at!}>{dateLabel(post.published_at!)}</time><h2>{post.title}</h2><p>{post.excerpt}</p><span class="text-link">Lire l’article →</span></a></article>) : <p>Nos premiers articles arrivent bientôt.</p>}
+  </section>
+  <nav class="shell blog-pagination" aria-label="Pagination du blog">{page > 1 && <a href={`/blog/?page=${page - 1}`}>← Articles précédents</a>}{posts.length > 12 && <a href={`/blog/?page=${page + 1}`}>Articles suivants →</a>}</nav>
+</SiteLayout>

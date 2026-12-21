@@ -1,0 +1,31 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { query } from '../../../server/db';
+import { mediaURL, type Post, type Media } from '../../../server/content';
+const isNew = Astro.params.id === 'nouveau';
+const [post] = isNew ? [] : await query<Post>('SELECT * FROM posts WHERE id = ?', [Astro.params.id || '']);
+if (!isNew && !post) return Astro.redirect('/admin/articles/');
+const library = await query<Media>('SELECT id, name, alt FROM media ORDER BY created_at DESC');
+---
+<AdminLayout title={isNew ? 'Nouvel article' : 'Modifier l’article'} description="Préparez votre texte et sa couverture, puis choisissez quand le publier.">
+  <a slot="actions" href="/admin/articles/">← Tous les articles</a>
+  <form action="/admin/action" method="post" data-admin-form data-editor class="admin-editor">
+    <AdminFields intent="post" /><input type="hidden" name="id" value={post?.id || ''}><input type="hidden" name="version" value={post?.updated_at || ''}>
+    <section class="admin-panel"><label>Titre de l’article<input class="admin-title-input" name="title" value={post?.title} maxlength="180" required placeholder="Votre prochaine idée commence ici"></label>
+      <label>Résumé<textarea name="excerpt" rows="3" required maxlength="500" placeholder="Quelques lignes pour donner envie de lire">{post?.excerpt}</textarea></label>
+      <label for="article-body">Contenu</label><div class="admin-editor-toolbar" role="group" aria-label="Mise en forme"><button type="button" data-format="heading">Titre</button><button type="button" data-format="bold">Gras</button><button type="button" data-format="list">Liste</button><button type="button" data-format="quote">Citation</button></div>
+      <textarea id="article-body" name="body" rows="20" required maxlength="50000" placeholder="Racontez votre histoire…">{post?.body}</textarea><p class="admin-help">La mise en forme utilise Markdown. Enregistrez votre brouillon pour ouvrir son aperçu.</p>
+    </section>
+    <aside class="admin-panel admin-editor-settings"><h2>Publication</h2>
+      <label>Statut<select name="status"><option value="draft" selected={post?.status !== 'published'}>Brouillon</option><option value="published" selected={post?.status === 'published'}>Publié</option></select></label>
+      <label>Adresse de l’article<input name="slug" value={post?.slug} required maxlength="150" pattern="[a-z0-9]+(-[a-z0-9]+)*" readonly={Boolean(post?.published_at)} placeholder="mon-article"></label><p class="admin-help">L’adresse est conservée après la première publication.</p>
+      <label>Image de couverture<select name="cover_id" data-cover-select><option value="">Choisir une image</option>{library.map(item => <option value={item.id} selected={post?.cover_id === item.id}>{item.name}</option>)}</select></label>
+      <img class="admin-cover-preview" data-cover-preview src={post?.cover_id ? mediaURL(post.cover_id, 520) : undefined} alt="Aperçu de la couverture" hidden={!post?.cover_id}>
+      <a href="/admin/images/" target="_blank" rel="noopener">Importer une image ↗</a><p class="admin-help">Après l’importation, enregistrez cet article pour actualiser la liste des images.</p>
+      <p data-form-feedback role="status"></p><button class="admin-button">Enregistrer l’article</button>
+      {post && <a class="admin-button secondary" href={`/admin/articles/${post.id}/apercu/`} target="_blank" rel="noopener">Voir l’aperçu ↗</a>}
+      {post?.status === 'published' && <a href={`/blog/${post.slug}/`} target="_blank" rel="noopener">Voir sur le site ↗</a>}
+    </aside>
+  </form>
+</AdminLayout>

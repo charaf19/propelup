@@ -1,0 +1,14 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PageCTA from '../../components/PageCTA.astro';
+import { query } from '../../server/db';
+import { mediaURL, dateLabel, renderArticle, type Post, type Media } from '../../server/content';
+import '../../styles/blog.css';
+const [post] = await query<Post>("SELECT * FROM posts WHERE slug = ? AND status = 'published'", [Astro.params.slug || '']);
+if (!post) { Astro.response.status = 404; }
+const [cover] = post?.cover_id ? await query<Media>('SELECT id, alt FROM media WHERE id = ?', [post.cover_id]) : [];
+---
+<SiteLayout title={post ? `${post.title} — PropelUp Agency` : 'Article introuvable — PropelUp Agency'} description={post?.excerpt || 'Cet article est indisponible.'} imageURL={cover ? mediaURL(cover.id) : undefined} imageAlt={cover?.alt}>
+  {post ? <article class="blog-article shell section-space"><header><a class="text-link" href="/blog/">← Le journal</a><time datetime={post.published_at!}>{dateLabel(post.published_at!)}</time><h1>{post.title}</h1><p>{post.excerpt}</p></header>{cover && <img class="blog-cover" src={mediaURL(cover.id,1200)} alt={cover.alt} width="1200" height="800" fetchpriority="high" />}<div class="article-body" set:html={renderArticle(post.body)} /></article> : <section class="shell section-space"><h1>Article introuvable.</h1><a class="text-link" href="/blog/">Retrouver le journal</a></section>}
+  <PageCTA />
+</SiteLayout>

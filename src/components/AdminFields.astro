@@ -1,0 +1,5 @@
+---
+interface Props { intent: string; }
+---
+<input type="hidden" name="csrf" value={Astro.locals.admin?.csrf}>
+<input type="hidden" name="intent" value={Astro.props.intent}>

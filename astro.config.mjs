@@ -1,7 +1,10 @@
 import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
 
 export default defineConfig({
   site: 'https://www.propelupagency.com',
-  output: 'static',
+  output: 'server',
+  adapter: node({ mode: 'standalone' }),
+  vite: { build: { assetsInlineLimit: 0 } },
   devToolbar: { enabled: false },
 });

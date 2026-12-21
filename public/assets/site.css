@@ -184,7 +184,7 @@ img { display: block; max-width: 100%; }
 .site-footer nav a:hover { color: var(--white); text-decoration: underline; text-underline-offset: .25em; }
 .site-footer small { color: var(--text-light); font-size: .8125rem; }
 
-@media (max-width: 880px) {
+@media (max-width: 1020px) {
   .hero h1 { font-size: clamp(2.8rem, 9.9vw, 5.75rem); }
   .hero-actions { margin-top: 24px; }
   :root { --header-height: 63px; }
@@ -234,7 +234,7 @@ img { display: block; max-width: 100%; }
   [data-reveal-state='shown'] { animation: section-in 620ms var(--motion-out) var(--reveal-delay, 0ms) backwards; }
   [data-reveal='image'][data-reveal-state='shown'] { animation-name: section-image-in; }
 
-  @media (max-width: 880px) {
+  @media (max-width: 1020px) {
     .menu-toggle:not([hidden]) + .site-nav { transition: opacity 280ms ease, transform 280ms var(--motion-out), visibility 0s; }
     .menu-toggle[aria-expanded='false']:not([hidden]) + .site-nav { transform: translateY(-8px); transition-delay: 0s, 0s, 280ms; }
     .menu-toggle[aria-expanded='true'] + .site-nav a { animation: menu-link-in 340ms var(--motion-out) var(--menu-delay, 0ms) backwards; }

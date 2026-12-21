@@ -1,0 +1,28 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminFields from '../../components/AdminFields.astro';
+import { query } from '../../server/db';
+import { imageSlots, mediaURL, type Media } from '../../server/content';
+const library = await query<Media>('SELECT id, name, alt, created_at FROM media ORDER BY created_at DESC');
+const assignments = await query<{ slot: string; media_id: string }>('SELECT * FROM image_slots');
+---
+<AdminLayout title="Images du site" description="Importez vos photos, puis associez-les aux emplacements du site.">
+  <form class="admin-panel admin-upload" action="/admin/action" method="post" enctype="multipart/form-data" data-admin-form>
+    <AdminFields intent="upload" /><div><h2>Ajouter une image</h2><p class="admin-help">JPEG, PNG ou WebP · 8 Mo maximum. Les images sont optimisées automatiquement.</p></div>
+    <label>Fichier<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+    <label>Description de l’image<input name="alt" maxlength="300" placeholder="Décrivez ce que montre la photo" required></label>
+    <p data-form-feedback role="status"></p><button class="admin-button">Importer l’image</button>
+  </form>
+  <section><div class="admin-section-heading"><h2>Emplacements du site</h2></div><p class="admin-help">Un visuel peut apparaître dans plusieurs pages. Le remplacement s’applique partout où il est utilisé.</p>
+    <div class="admin-image-grid">{Object.entries(imageSlots).map(([slot, label]) => {
+      const id = assignments.find(item => item.slot === slot)?.media_id;
+      return <form class="admin-image-card" action="/admin/action" method="post" data-admin-form><AdminFields intent="image-slot" /><input type="hidden" name="slot" value={slot}>
+        <img src={id ? mediaURL(id, 520) : `/assets/images/${slot}-${slot === 'working-together' ? 640 : 520}.webp`} alt={label} loading="lazy" width="520" height="340">
+        <div><h3>{label}</h3><label>Image utilisée<select name="media_id"><option value="">Image d’origine</option>{library.map(item => <option value={item.id} selected={id === item.id}>{item.name}</option>)}</select></label><p data-form-feedback role="status"></p><button class="admin-button secondary">Appliquer</button></div>
+      </form>;
+    })}</div>
+  </section>
+  <section class="admin-panel"><div class="admin-section-heading"><h2>Médiathèque</h2><span>{library.length} image{library.length === 1 ? '' : 's'}</span></div>
+    {library.length ? <div class="admin-library">{library.map(item => <form action="/admin/action" method="post" data-admin-form><AdminFields intent="media-alt" /><input type="hidden" name="id" value={item.id}><img src={mediaURL(item.id, 520)} alt={item.alt} loading="lazy" width="520" height="340"><strong>{item.name}</strong><label>Description<input name="alt" value={item.alt} required maxlength="300"></label><p data-form-feedback role="status"></p><button class="admin-button secondary">Enregistrer</button></form>)}</div> : <p class="admin-help">Vos images importées seront aussi disponibles pour les couvertures du blog.</p>}
+  </section>
+</AdminLayout>

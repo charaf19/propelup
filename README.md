@@ -1,45 +1,79 @@
 # PropelUp Agency
 
-Site vitrine en français construit avec Astro et TypeScript. Astro génère les pages HTML et leurs fichiers statiques dans `dist/`. Le site peut être hébergé sur Hostinger ou sur tout autre hébergement statique avec une adresse HTTPS.
+Site en français avec Astro, TypeScript et un espace administrateur. Les pages, le blog, les images et les formulaires sont servis par Node.js. L’administration est accessible à /admin/.
 
-## Développer en local
+## Développement local
 
-Utilisez Node.js 24 et npm. Depuis le dossier du projet, exécutez `npm ci`, puis `npm run dev`. `npm run check` vérifie le code, `npm run build` génère le site et `npm run preview` sert cette version pour la vérifier avant publication.
+Utilisez Node.js 24.
 
-Les pages se trouvent dans `src/pages/` et les composants dans `src/components/`. La navigation et les huit expertises, partagées avec la boîte à outils, la page Expertises et le formulaire de devis, se modifient dans `src/site.ts`. Les styles de la boîte et de la page Expertises sont regroupés dans `src/styles/expertise.css`. Le portfolio se modifie dans `src/portfolio.ts`. Les champs facultatifs `client` et `results` sont réservés aux informations vérifiées. Les ressources locales et les styles partagés se trouvent dans `public/assets/`. [Crédits et licences](CREDITS.md)
+```powershell
+npm ci
+Copy-Item .env.example .env
+npm run dev
+```
 
-La vidéo de fond est hébergée avec les autres fichiers du site dans `public/assets/videos/` et joue en boucle sans son. L’image d’accueil s’affiche si la lecture échoue ou si l’économie de données est activée. La préférence système de réduction des animations ou le bouton « Réduire les animations » du site affiche aussi cette image.
+Si .env existe déjà, conservez ce fichier. Renseignez ADMIN_EMAIL et ADMIN_PASSWORD dans .env avant le premier accès à /admin/. Le mot de passe doit contenir au moins 14 caractères. Un compte est créé uniquement lorsque la table des administrateurs est vide. Le mot de passe enregistré est dérivé avec scrypt. Modifier ensuite ADMIN_PASSWORD ne change pas le compte existant. Utilisez « Mon compte » dans l’administration.
 
-## Déployer
+L’installation locale préparée pour ce projet contient ses identifiants dans admin-access.txt. Ce fichier, .env et data/ sont exclus de Git et de l’archive de déploiement.
 
-### Hostinger Web App
+Sans DATABASE_URL, le développement local crée data/propelup.sqlite. Les données de test des vérifications sont stockées dans un dossier temporaire séparé.
 
-Dans **Websites → Create site → Web App**, choisissez `propelupagency.com`. Importez le dépôt ou téléversez `propelup-astro-source.zip`. Vérifiez les paramètres avant de déployer.
+## Utiliser l’administration
+
+- La vue d’ensemble affiche les nouvelles demandes de devis, les nouveaux messages et les contenus publiés.
+- Les pages Devis et Messages proposent recherche, filtre par statut, détails de la demande et notes privées. Les statuts disponibles sont Nouveau, En cours, Traité et Archivé. « Répondre par e-mail » ouvre votre application de messagerie.
+- Images du site permet d’importer des JPEG, PNG et WebP, de modifier leur description accessible et de les associer aux emplacements existants. « Image d’origine » rétablit le visuel initial. Les photos partagées par plusieurs pages sont remplacées sur toutes ces pages.
+- Le blog propose titre, résumé, texte Markdown, couverture, brouillon, aperçu privé et publication. Passer un article publié en brouillon le retire du journal public. Son adresse reste fixe après la première publication.
+- Les articles publiés apparaissent immédiatement dans /blog/ et dans leur page dédiée.
+- Les deux formulaires publics enregistrent les demandes dans la base utilisée par l’administration. Une confirmation s’affiche après l’enregistrement. Les anciens paramètres Formspree ne sont plus utilisés. Les demandes historiques chez un prestataire externe doivent être importées séparément si nécessaire.
+- Le suivi et les articles refusent d’écraser une version modifiée dans une autre fenêtre. Un message permet de conserver le texte saisi avant de recharger.
+
+Les sessions durent huit heures. La déconnexion révoque la session courante. Un changement de mot de passe révoque toutes les sessions du compte. Les pages privées demandent une authentification, interdisent la mise en cache et sont exclues de l’indexation.
+
+## Déploiement Hostinger Node.js
+
+Importez propelup-astro-source.zip dans une application Node.js Hostinger. Choisissez le preset backend Astro.
 
 | Paramètre | Valeur |
 | --- | --- |
-| Framework preset | Astro |
-| Node.js | 24.x |
-| Dossier racine | Racine du projet |
-| Gestionnaire de paquets | npm |
-| Commande de compilation | `npm run build` |
-| Dossier de sortie | `dist` |
+| Version Node.js | 24.x |
+| Commande de compilation | npm run build |
+| Commande de démarrage | npm start |
+| Point d’entrée | dist/server/entry.mjs |
+| Dossier généré | dist |
+| Adresse d’écoute | HOST=0.0.0.0 |
+| Port | Le PORT attribué par l’hébergeur |
 
-Configurez les variables des formulaires avant la compilation si vous souhaitez activer les envois. La version statique ne demande pas de fichier de démarrage. [Documentation Hostinger Web App](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/)
+Créez ou associez une base MySQL dans Hostinger, puis configurez ces variables serveur.
 
-### Gestionnaire de fichiers ou autre hébergeur statique
+| Variable | Utilisation |
+| --- | --- |
+| DATABASE_URL | mysql://utilisateur:mot-de-passe@hote:3306/base |
+| SITE_URL | Origine publique HTTPS, par exemple https://www.propelupagency.com |
+| ADMIN_EMAIL | Adresse du premier administrateur |
+| ADMIN_PASSWORD | Mot de passe initial unique de 14 caractères minimum |
+| HOST | 0.0.0.0 |
 
-Extrayez `propelup-static.zip` à la racine du site, dans `public_html` chez Hostinger. Placez `index.html`, `assets/` et les dossiers des pages au même niveau. Si vous générez votre propre version, téléversez le contenu de `dist/`. [Documentation du gestionnaire de fichiers Hostinger](https://www.hostinger.com/support/4548688-basic-actions-in-the-file-manager-in-hostinger/)
+Encodez les caractères spéciaux du nom d’utilisateur et du mot de passe dans DATABASE_URL. Utilisez les informations de connexion fournies par votre hébergeur. Les tables sont créées automatiquement au démarrage avec CREATE TABLE IF NOT EXISTS. Le compte de base doit disposer des autorisations de création, lecture, insertion, modification et suppression.
 
-Vérifiez que `www.propelupagency.com` affiche le site en HTTPS. Si vous retenez une autre adresse principale, modifiez `site` dans `astro.config.mjs` pour que l’adresse canonique et l’aperçu de partage pointent vers elle.
+Les images importées, leurs variantes optimisées, les articles, les demandes et les sessions sont stockés dans MySQL. Ils survivent aux remplacements des fichiers de l’application. Les originaux sont réencodés en WebP en trois tailles et leurs métadonnées sont retirées. Les sauvegardes de la base doivent inclure les colonnes binaires des images.
 
-## Configurer le contact et les formulaires
+Le serveur exige DATABASE_URL en production, ou un DATA_DIR explicitement configuré pour SQLite sur un stockage persistant. Sur Hostinger avec déploiements gérés, utilisez MySQL. Sur un VPS, DATA_DIR peut désigner un répertoire durable situé hors du dossier remplacé lors d’un déploiement. Le fonctionnement SQLite vise une seule instance de serveur.
 
-1. Créez vos formulaires Formspree et renseignez l’adresse de réception de l’agence. Copiez les URL publiques au format `https://formspree.io/f/…`. [Configuration Formspree](https://formspree.io/html/)
-2. Définissez `PUBLIC_CONTACT_ENDPOINT` pour le contact et `PUBLIC_QUOTE_ENDPOINT` pour le devis. `PUBLIC_FORM_ENDPOINT` sert d’adresse commune lorsqu’une adresse spécifique est absente. En local, copiez `.env.example` dans `.env`, puis relancez `npm run build` après configuration. Pour configurer l’archive statique directement, ajoutez `action="https://formspree.io/f/VOTRE_ID"` à la balise `<form data-inquiry-form>` correspondante dans `contact/index.html` ou `demander-un-devis/index.html`.
-3. Les variables `PUBLIC_CONTACT_EMAIL`, `PUBLIC_CONTACT_PHONE`, `PUBLIC_CONTACT_LOCATION`, `PUBLIC_INSTAGRAM_URL` et `PUBLIC_LINKEDIN_URL` remplacent les coordonnées de démonstration de la page Contact.
-4. Sur le domaine publié, testez les deux formulaires et vérifiez la réception dans votre tableau de bord et dans la boîte de l’agence.
+Après le premier accès et la création du compte, ADMIN_PASSWORD peut être retiré des variables de l’hébergeur. Vérifiez la réception d’une demande de contact, d’un devis, puis une publication et un remplacement d’image sur le domaine HTTPS final.
 
-Les envois s’activent après configuration des URL. Le champ `type_demande` distingue le contact général du devis. Les choix de services du devis sont transmis ensemble. Les confirmations suivent l’accusé de réception du service. Une autre adresse de réception peut être utilisée si elle accepte un `POST` en `multipart/form-data`, autorise les requêtes du domaine et répond en JSON avec `{"ok":true}` après réception.
+Le site avec administration requiert un processus Node.js et une base persistante. L’ancienne archive statique correspond à la version antérieure du site.
 
-Le logo de référence, les logos des partenaires, les coordonnées directes et les liens légaux pourront être intégrés dans les composants correspondants quand ces éléments auront été confirmés.
+Documentation officielle
+- [Déployer Astro sur Hostinger](https://docs.astro.build/en/guides/deploy/hostinger/)
+- [Connecter MySQL à une application Hostinger Node.js](https://www.hostinger.com/support/connecting-a-hostinger-mysql-database-to-a-node-js-application/)
+
+## Vérification et organisation
+
+npm run check vérifie les types et les composants. npm run build génère l’application. npm start lance la version compilée.
+
+Les pages se trouvent dans src/pages/, les composants dans src/components/ et la logique serveur dans src/server/. src/site.ts contient la navigation et les expertises. src/portfolio.ts conserve les concepts du portfolio. src/styles/admin.css contient les styles de l’administration. Les styles publics partagés restent dans public/assets/.
+
+Les coordonnées publiques de démonstration se remplacent avec les variables PUBLIC_CONTACT_EMAIL, PUBLIC_CONTACT_PHONE, PUBLIC_CONTACT_LOCATION, PUBLIC_INSTAGRAM_URL et PUBLIC_LINKEDIN_URL. Configurez ces valeurs avant la compilation. Ajustez aussi site dans astro.config.mjs si le domaine principal change.
+
+La vidéo locale joue en boucle sans son et respecte la réduction des animations. [Crédits et licences](CREDITS.md)

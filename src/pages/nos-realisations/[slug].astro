@@ -5,12 +5,10 @@ import MediaImage from '../../components/MediaImage.astro';
 import { projects, projectPath } from '../../portfolio';
 import { routes } from '../../site';
 
-export const getStaticPaths = () => projects.map((project, index) => ({
-  params: { slug: project.slug },
-  props: { project, next: projects[(index + 1) % projects.length] },
-}));
-
-const { project, next } = Astro.props;
+const index = projects.findIndex(project => project.slug === Astro.params.slug);
+if (index < 0) return Astro.redirect('/404');
+const project = projects[index];
+const next = projects[(index + 1) % projects.length];
 ---
 
 <SiteLayout title={`${project.title} — ${project.client ? 'Étude de cas' : 'Concept de démonstration'} | PropelUp Agency`} description={project.summary} image={project.image} imageAlt={project.alt} surface="cinematic">

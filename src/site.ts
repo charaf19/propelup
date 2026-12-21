@@ -9,6 +9,7 @@ export const routes = {
   work: sitePath('/nos-realisations/'),
   contact: sitePath('/contact/'),
   quote: sitePath('/demander-un-devis/'),
+  blog: sitePath('/blog/'),
   partners: sitePath('/qui-sommes-nous/#partenaires'),
 };
 
@@ -17,6 +18,7 @@ export const navigation = [
   { href: routes.services, label: 'Nos expertises' },
   { href: routes.work, label: 'Nos réalisations' },
   { href: routes.contact, label: 'Contact' },
+  { href: routes.blog, label: 'Journal' },
   { href: routes.quote, label: 'Demander un devis' },
 ];
 

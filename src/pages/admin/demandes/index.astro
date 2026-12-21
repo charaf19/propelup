@@ -1,0 +1,25 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { query } from '../../../server/db';
+import { statusLabels, dateLabel, type Inquiry } from '../../../server/content';
+const kind = ['contact', 'quote'].includes(Astro.url.searchParams.get('kind') || '') ? Astro.url.searchParams.get('kind')! : '';
+const status = Object.hasOwn(statusLabels, Astro.url.searchParams.get('status') || '') ? Astro.url.searchParams.get('status')! : '';
+const search = (Astro.url.searchParams.get('q') || '').slice(0, 150);
+const page = Math.max(1, Math.min(100000, Number(Astro.url.searchParams.get('page')) || 1));
+const where = ['1=1']; const values: string[] = [];
+if (kind) { where.push('kind = ?'); values.push(kind); }
+if (status) { where.push('status = ?'); values.push(status); }
+if (search) { where.push('(name LIKE ? OR email LIKE ? OR organization LIKE ?)'); values.push(...Array(3).fill(`%${search}%`)); }
+const items = await query<Inquiry>(`SELECT * FROM inquiries WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 26 OFFSET ${(Math.floor(page) - 1) * 25}`, values);
+const pageURL = (next: number) => { const url = new URL(Astro.url); url.searchParams.set('page', String(next)); return url.pathname + url.search; };
+---
+<AdminLayout title={kind === 'quote' ? 'Demandes de devis' : kind === 'contact' ? 'Messages de contact' : 'Toutes les demandes'} description="Suivez chaque conversation, de sa réception à son traitement.">
+  <form class="admin-filters" method="get">
+    <input type="hidden" name="kind" value={kind}>
+    <label>Rechercher<input name="q" type="search" value={search} placeholder="Nom, e-mail ou organisation"></label>
+    <label>Statut<select name="status"><option value="">Tous les statuts</option>{Object.entries(statusLabels).map(([key, label]) => <option value={key} selected={status === key}>{label}</option>)}</select></label>
+    <button class="admin-button secondary">Filtrer</button>
+  </form>
+  <div class="admin-panel">{items.length ? <div class="admin-table-wrap"><table><thead><tr><th>Contact</th><th>Sujet / services</th><th>Statut</th><th>Date</th></tr></thead><tbody>{items.slice(0,25).map(item => <tr><td><a href={`/admin/demandes/${item.id}/`}>{item.name}</a><small>{item.organization || item.email}</small></td><td>{item.kind === 'quote' ? item.services : item.subject}<small>{item.kind === 'quote' ? 'Devis' : 'Contact'}</small></td><td><span class:list={['admin-badge', item.status]}>{statusLabels[item.status]}</span></td><td>{dateLabel(item.created_at)}</td></tr>)}</tbody></table></div> : <div class="admin-empty"><h2>Aucune demande à afficher.</h2><p>Les nouvelles demandes reçues sur le site apparaîtront ici.</p></div>}</div>
+  <nav class="admin-pagination" aria-label="Pagination">{page > 1 && <a href={pageURL(page - 1)}>← Précédent</a>}{items.length > 25 && <a href={pageURL(page + 1)}>Suivant →</a>}</nav>
+</AdminLayout>

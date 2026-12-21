@@ -1,0 +1,11 @@
+---
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { query } from '../../../../server/db';
+import { renderArticle, mediaURL, type Post } from '../../../../server/content';
+const [post] = await query<Post>('SELECT * FROM posts WHERE id = ?', [Astro.params.id || '']);
+if (!post) return Astro.redirect('/admin/articles/');
+---
+<AdminLayout title="Aperçu de l’article" description={post.status === 'draft' ? 'Ce brouillon est visible uniquement dans l’administration.' : 'Version enregistrée de l’article.'}>
+  <a slot="actions" href={`/admin/articles/${post.id}/`}>← Revenir à l’édition</a>
+  <article class="admin-panel admin-article-preview"><h2>{post.title}</h2><p>{post.excerpt}</p>{post.cover_id && <img src={mediaURL(post.cover_id)} alt="Couverture de l’article">}<div class="article-body" set:html={renderArticle(post.body)} /></article>
+</AdminLayout>

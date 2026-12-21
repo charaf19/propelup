@@ -3,18 +3,21 @@ import Icons from '../components/Icons.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { sitePath } from '../site';
+import { imageOverride, mediaURL } from '../server/content';
 
 interface Props {
   title: string;
   description: string;
   image?: string;
   imageAlt?: string;
+  imageURL?: string;
   surface?: 'cinematic' | 'editorial';
 }
 
 const { title, description, image = 'working-together', imageAlt = 'Deux personnes échangent devant un ordinateur portable, vu du dessus.', surface = 'editorial' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
-const shareImage = new URL(sitePath(`/assets/images/${image}-960.webp`), canonical);
+const override = await imageOverride(image);
+const shareImage = new URL(Astro.props.imageURL || (override ? mediaURL(override.id) : sitePath(`/assets/images/${image}-960.webp`)), canonical);
 ---
 
 <!doctype html>
@@ -39,7 +42,7 @@ const shareImage = new URL(sitePath(`/assets/images/${image}-960.webp`), canonic
   <link rel="stylesheet" href={sitePath('/assets/experience.css')}>
   <noscript><style is:inline>
     .project-filters { display: none; }
-    @media (max-width: 880px) {
+    @media (max-width: 1020px) {
       .site-header { position: relative; }
       .menu-toggle[hidden] + .site-nav { display: flex; }
       body[data-surface='editorial'] > main { padding-top: 0; }

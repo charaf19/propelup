@@ -80,6 +80,8 @@ if (form && submit && status) {
       }
 
       form.reset();
+      const requestId = form.querySelector<HTMLInputElement>('[name="request_id"]');
+      if (requestId) requestId.value = crypto.randomUUID();
       setStatus('success', 'Merci, votre demande a bien été reçue.');
     } catch {
       setStatus('error', failure);

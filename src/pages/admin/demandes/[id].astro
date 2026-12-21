@@ -1,0 +1,23 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { query } from '../../../server/db';
+import { statusLabels, dateLabel, type Inquiry } from '../../../server/content';
+const [item] = await query<Inquiry>('SELECT * FROM inquiries WHERE id = ?', [Astro.params.id || '']);
+if (!item) return Astro.redirect('/admin/demandes/');
+---
+<AdminLayout title={item.kind === 'quote' ? 'Demande de devis' : 'Message de contact'} description={`Reçu le ${dateLabel(item.created_at)}`}>
+  <a slot="actions" href={`/admin/demandes/?kind=${item.kind}`}>← Retour aux demandes</a>
+  <div class="admin-detail-grid">
+    <section class="admin-panel"><div class="admin-section-heading"><h2>{item.name}</h2><span class:list={['admin-badge', item.status]}>{statusLabels[item.status]}</span></div>
+      <dl class="admin-facts">{[['E-mail', item.email], ['Organisation', item.organization], ['Téléphone', item.phone], ['Services', item.services], ['Sujet', item.subject], ['Budget estimé', item.budget], ['Échéance souhaitée', item.timeline]].filter(([,v])=>v).map(([key,value]) => <div><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+      <h3>{item.kind === 'quote' ? 'Le projet' : 'Le message'}</h3><p class="admin-message">{item.message}</p>
+      <a class="admin-button secondary" href={`mailto:${item.email}?subject=${encodeURIComponent('Votre demande auprès de PropelUp')}`}>Répondre par e-mail ↗</a>
+    </section>
+    <form class="admin-panel" action="/admin/action" method="post" data-admin-form><AdminFields intent="inquiry" /><input type="hidden" name="id" value={item.id}><input type="hidden" name="version" value={item.updated_at}>
+      <h2>Suivi de la demande</h2><label>Statut<select name="status">{Object.entries(statusLabels).map(([key,label]) => <option value={key} selected={item.status === key}>{label}</option>)}</select></label>
+      <label>Notes internes<textarea name="notes" rows="8" maxlength="10000" placeholder="Prochaines étapes, compte rendu d’appel…">{item.notes}</textarea></label><p class="admin-help">Ces notes sont visibles uniquement dans l’administration.</p>
+      <p data-form-feedback role="status"></p><button class="admin-button">Enregistrer le suivi</button>
+    </form>
+  </div>
+</AdminLayout>
