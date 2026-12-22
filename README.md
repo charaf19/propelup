@@ -31,6 +31,7 @@ Sans DATABASE_URL, le développement local crée data/propelup.sqlite. Les donn�
 - Projets et Tâches suivent les clients. La création d’un projet peut ajouter des tâches types selon l’expertise choisie. Les collaborateurs peuvent mettre à jour l’état des tâches qui leur sont attribuées.
 - Utilisateurs permet d’inviter un membre de l’équipe avec un lien valable sept jours. Le lien n’est affiché qu’une fois et doit être transmis par l’administrateur. L’activation choisit un mot de passe personnel.
 - Journal d’activité indique les modifications effectuées sur les contenus et les dossiers suivis.
+- Les devis commerciaux sont créés séparément des demandes reçues sur le site. La numérotation annuelle est attribuée dans une transaction. Les lignes, remises et taxes sont calculées en centimes de MAD. Les changements de statut enregistrent une référence d’accord lors d’une acceptation signalée par l’équipe.
 - La recherche parcourt les dossiers et contenus autorisés pour le rôle connecté. Les notifications signalent les nouvelles demandes, les suivis arrivés à échéance et les tâches en retard à partir des données actuelles.
 - Les articles publiés apparaissent immédiatement dans /blog/ et dans leur page dédiée.
 - Les deux formulaires publics enregistrent les demandes dans la base utilisée par l’administration. Une confirmation s’affiche après l’enregistrement. Les anciens paramètres Formspree ne sont plus utilisés. Les demandes historiques chez un prestataire externe doivent être importées séparément si nécessaire.

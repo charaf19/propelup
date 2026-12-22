@@ -1,5 +1,6 @@
 export class FormError extends Error {
-  constructor(message: string, public status = 400) { super(message); }
+  status: number;
+  constructor(message: string, status = 400) { super(message); this.status = status; }
 }
 export function field(data: FormData, name: string, max: number, required = false) {
   const value = data.get(name);

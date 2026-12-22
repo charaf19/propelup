@@ -1,0 +1,21 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { query } from '../../../server/db';
+import { mad } from '../../../server/finance';
+import { quoteStatuses, type AgencyQuote } from '../../../server/quotes';
+import { can } from '../../../server/permissions';
+const status = Object.hasOwn(quoteStatuses, Astro.url.searchParams.get('status') || '') ? Astro.url.searchParams.get('status')! : '';
+const search = (Astro.url.searchParams.get('q') || '').trim().slice(0, 120);
+const page = Math.max(1, Math.min(100000, Math.floor(Number(Astro.url.searchParams.get('page')) || 1)));
+const where = ['1=1']; const values: string[] = [];
+if (status) { where.push('agency_quotes.status = ?'); values.push(status); }
+if (search) { where.push('(agency_quotes.quote_number LIKE ? OR agency_quotes.title LIKE ? OR clients.company LIKE ? OR leads.name LIKE ?)'); values.push(...Array(4).fill(`%${search}%`)); }
+const quotes = await query<AgencyQuote & { company: string | null; lead_name: string | null }>(`SELECT agency_quotes.*, clients.company, leads.name AS lead_name FROM agency_quotes LEFT JOIN clients ON clients.id = agency_quotes.client_id LEFT JOIN leads ON leads.id = agency_quotes.lead_id WHERE ${where.join(' AND ')} ORDER BY agency_quotes.created_at DESC LIMIT 26 OFFSET ${(page-1)*25}`, values);
+const pageURL = (number: number) => { const url = new URL(Astro.url); url.searchParams.set('page', String(number)); return url.pathname + url.search; };
+---
+<AdminLayout title="Devis commerciaux" description="Propositions chiffrées en MAD, distinctes des demandes reçues depuis le site.">
+  {can(Astro.locals.admin!.role, 'quotes.manage') && <a slot="actions" class="admin-button" href="/admin/devis/nouveau/">Créer un devis +</a>}
+  <form class="admin-filters" method="get"><label>Rechercher<input type="search" name="q" value={search} placeholder="Numéro, projet ou client"></label><label>Statut<select name="status"><option value="">Tous les statuts</option>{Object.entries(quoteStatuses).map(([key,label]) => <option value={key} selected={key === status}>{label}</option>)}</select></label><button class="admin-button secondary">Filtrer</button></form>
+  <div class="admin-panel admin-table-wrap">{quotes.length ? <table><thead><tr><th>Numéro</th><th>Projet</th><th>Client ou prospect</th><th>Total</th><th>Statut</th><th>Validité</th></tr></thead><tbody>{quotes.slice(0,25).map(quote => <tr><td><a href={`/admin/devis/${quote.id}/`}>{quote.quote_number}</a></td><td>{quote.title}</td><td>{quote.company || quote.lead_name}</td><td>{mad(quote.total_minor)}</td><td><span class="admin-badge">{quoteStatuses[quote.status]}</span></td><td>{quote.expires_at}</td></tr>)}</tbody></table> : <div class="admin-empty"><h2>Aucun devis commercial.</h2><p>Une demande reçue sur le site ne devient un devis commercial qu’après avoir créé une proposition chiffrée.</p></div>}</div>
+  <nav class="admin-pagination" aria-label="Pagination">{page > 1 && <a href={pageURL(page-1)}>← Précédent</a>}{quotes.length > 25 && <a href={pageURL(page+1)}>Suivant →</a>}</nav>
+</AdminLayout>

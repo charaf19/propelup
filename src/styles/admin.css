@@ -83,6 +83,11 @@
 .admin-search-results li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 0; border-bottom: 1px solid #edf0f3; }
 .admin-search-results li a { flex: 1; min-width: 170px; font-weight: 650; }
 .admin-search-results li small { color: #526075; }
+.admin-quote-line { display: grid; grid-template-columns: minmax(0, 2fr) minmax(90px, .5fr) minmax(130px, .7fr); gap: 14px; align-items: end; }
+.admin-quote-totals { width: min(380px, 100%); margin: 28px 0 30px auto; }
+.admin-quote-totals div { display: flex; justify-content: space-between; gap: 24px; padding: 7px 0; }
+.admin-quote-totals dd { margin: 0; white-space: nowrap; }
+.admin-quote-totals .total { border-top: 1px solid #c6cdd7; margin-top: 8px; padding-top: 15px; font-weight: 700; }
 .admin-app input:not([type='hidden']), .admin-app textarea, .admin-app select { width: 100%; min-width: 0; min-height: 44px; padding: 11px 12px; border: 1px solid #c6cdd7; border-radius: 5px; background: #fff; color: #202b3f; font-size: 14px; font-weight: 400; }
 .admin-app textarea { resize: vertical; line-height: 1.7; }
 .admin-app input[readonly] { background: #f0f2f4; }
@@ -170,6 +175,7 @@
   .admin-filters { flex-wrap: wrap; }
   .admin-filters label { flex-basis: 100%; }
   .admin-facts { grid-template-columns: 1fr; }
+  .admin-quote-line { grid-template-columns: 1fr; gap: 0; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #edf0f3; }
   .admin-login-page .admin-main { display: block; padding: 44px 20px; }
   .admin-login-page .admin-page-header { max-width: 440px; margin: 0 auto 30px; }
   .admin-login { max-width: 440px; margin-inline: auto; padding: 25px; }

@@ -1,0 +1,20 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { query } from '../../../server/db';
+import { can } from '../../../server/permissions';
+if (!can(Astro.locals.admin!.role, 'quotes.manage')) return Astro.redirect('/admin/devis/');
+const clients = await query<{ id: string; company: string }>('SELECT id, company FROM clients ORDER BY company');
+const leads = await query<{ id: string; name: string; company: string }>("SELECT id, name, company FROM leads WHERE client_id IS NULL AND stage <> 'lost' ORDER BY created_at DESC LIMIT 100");
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const expiry = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + 30 * 86400000));
+---
+<AdminLayout title="Créer un devis" description="Composez une proposition chiffrée pour un client ou un prospect.">
+  <form class="admin-panel" action="/admin/action" method="post" data-admin-form><AdminFields intent="quote-create" />
+    <div class="admin-detail-grid"><div><h2>Destinataire et objet</h2><p class="admin-help">Sélectionnez un seul destinataire.</p><label>Client<select name="client_id"><option value="">Aucun</option>{clients.map(client => <option value={client.id} selected={client.id === Astro.url.searchParams.get('client')}>{client.company}</option>)}</select></label><label>Prospect<select name="lead_id"><option value="">Aucun</option>{leads.map(lead => <option value={lead.id} selected={lead.id === Astro.url.searchParams.get('lead')}>{lead.name}{lead.company ? ` — ${lead.company}` : ''}</option>)}</select></label><label>Intitulé du projet<input name="title" required maxlength="180"></label></div><div><h2>Validité</h2><label>Date du devis<input type="date" name="issued_at" value={today} required></label><label>Valable jusqu’au<input type="date" name="expires_at" value={expiry} required></label><label>Remise (%)<input name="discount" inputmode="decimal" value="0" required></label><label>TVA (%)<input name="tax" inputmode="decimal" value="0" required></label></div></div>
+    <h2>Prestations</h2><p class="admin-help">Renseignez les prix unitaires en MAD. Les totaux sont calculés côté serveur avec des unités entières de centimes.</p><div data-quote-lines>{[0,1,2].map(index => <div class="admin-quote-line"><label>Description<input name="line_description" maxlength="500" required={index === 0}></label><label>Quantité<input name="line_quantity" inputmode="decimal" placeholder="1" required={index === 0}></label><label>Prix unitaire (MAD)<input name="line_price" inputmode="decimal" placeholder="0.00" required={index === 0}></label></div>)}</div><button type="button" class="admin-button secondary" data-add-quote-line>Ajouter une ligne +</button>
+    <div class="admin-detail-grid"><label>Conditions de paiement<input name="payment_terms" maxlength="500" placeholder="Ex. 50 % à la commande, solde à la livraison"></label><label>Notes internes<textarea name="notes" rows="3" maxlength="10000"></textarea></label></div><label>Conditions proposées au client<textarea name="terms" rows="4" maxlength="10000"></textarea></label>
+    <p data-form-feedback role="status"></p><button class="admin-button">Enregistrer le brouillon</button>
+  </form>
+  <script>import '../../../scripts/quote';</script>
+</AdminLayout>

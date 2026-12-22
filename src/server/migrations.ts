@@ -126,4 +126,19 @@ export const migrations: Migration[] = [
       }
     },
   },
+  {
+    version: 8,
+    name: 'commercial-quotations',
+    async apply(db) {
+      await db.run('CREATE TABLE IF NOT EXISTS quote_counters (year INTEGER PRIMARY KEY, next_number INTEGER NOT NULL)');
+      await db.run("CREATE TABLE IF NOT EXISTS agency_quotes (id VARCHAR(36) PRIMARY KEY, quote_number VARCHAR(30) UNIQUE NOT NULL, client_id VARCHAR(36), lead_id VARCHAR(36), title VARCHAR(180) NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'draft', issued_at VARCHAR(10) NOT NULL, expires_at VARCHAR(10) NOT NULL, subtotal_minor BIGINT NOT NULL, discount_bps INTEGER NOT NULL DEFAULT 0, discount_minor BIGINT NOT NULL, tax_bps INTEGER NOT NULL DEFAULT 0, tax_minor BIGINT NOT NULL, total_minor BIGINT NOT NULL, payment_terms VARCHAR(500) NOT NULL DEFAULT '', notes TEXT NOT NULL, terms TEXT NOT NULL, acceptance_reference VARCHAR(500) NOT NULL DEFAULT '', accepted_at VARCHAR(30), created_at VARCHAR(30) NOT NULL, updated_at VARCHAR(30) NOT NULL)");
+      await db.run('CREATE TABLE IF NOT EXISTS quote_lines (id VARCHAR(36) PRIMARY KEY, quote_id VARCHAR(36) NOT NULL, position INTEGER NOT NULL, description VARCHAR(500) NOT NULL, quantity_milli BIGINT NOT NULL, unit_price_minor BIGINT NOT NULL, line_total_minor BIGINT NOT NULL)');
+      const indexes = db.dialect === 'mysql'
+        ? await db.rows<{ TABLE_NAME: string; INDEX_NAME: string }>("SELECT TABLE_NAME, INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('agency_quotes', 'quote_lines')")
+        : [...(await db.rows<{ name: string }>('PRAGMA index_list(agency_quotes)')).map(row => ({ TABLE_NAME: 'agency_quotes', INDEX_NAME: row.name })), ...(await db.rows<{ name: string }>('PRAGMA index_list(quote_lines)')).map(row => ({ TABLE_NAME: 'quote_lines', INDEX_NAME: row.name }))];
+      for (const [table, name, columns] of [['agency_quotes', 'agency_quotes_client', 'client_id, created_at'], ['agency_quotes', 'agency_quotes_lead', 'lead_id, created_at'], ['agency_quotes', 'agency_quotes_status', 'status, created_at'], ['quote_lines', 'quote_lines_quote', 'quote_id, position']]) {
+        if (!indexes.some(row => row.TABLE_NAME === table && row.INDEX_NAME === name)) await db.run(`CREATE INDEX ${name} ON ${table} (${columns})`);
+      }
+    },
+  },
 ];

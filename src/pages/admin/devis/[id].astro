@@ -1,0 +1,25 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { query } from '../../../server/db';
+import { mad } from '../../../server/finance';
+import { quoteStatuses, type AgencyQuote, type QuoteLine } from '../../../server/quotes';
+import { can } from '../../../server/permissions';
+const [quote] = await query<AgencyQuote & { company: string | null; lead_name: string | null }>('SELECT agency_quotes.*, clients.company, leads.name AS lead_name FROM agency_quotes LEFT JOIN clients ON clients.id = agency_quotes.client_id LEFT JOIN leads ON leads.id = agency_quotes.lead_id WHERE agency_quotes.id = ?', [Astro.params.id || '']);
+if (!quote) return Astro.redirect('/admin/devis/');
+const lines = await query<QuoteLine>('SELECT * FROM quote_lines WHERE quote_id = ? ORDER BY position', [quote.id]);
+const destinations = { draft: ['sent','cancelled'], sent: ['accepted','rejected','expired','cancelled'], accepted: [], rejected: [], expired: [], cancelled: [] };
+const next = destinations[quote.status] || [];
+---
+<AdminLayout title={quote.quote_number} description={quote.title}>
+  <a slot="actions" href="/admin/devis/">← Tous les devis</a>
+  <article id="quote-document" class="admin-panel admin-quote-document"><div class="admin-section-heading"><div><p class="admin-kicker">PropelUp Agency</p><h2>Devis {quote.quote_number}</h2></div><span class="admin-badge">{quoteStatuses[quote.status]}</span></div>
+    <dl class="admin-facts"><div><dt>Projet</dt><dd>{quote.title}</dd></div><div><dt>Destinataire</dt><dd>{quote.company || quote.lead_name}</dd></div><div><dt>Émis le</dt><dd>{quote.issued_at}</dd></div><div><dt>Valable jusqu’au</dt><dd>{quote.expires_at}</dd></div></dl>
+    <div class="admin-table-wrap"><table><thead><tr><th>Prestation</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>{lines.map(line => <tr><td>{line.description}</td><td>{new Intl.NumberFormat('fr-MA', { maximumFractionDigits: 3 }).format(Number(line.quantity_milli)/1000)}</td><td>{mad(line.unit_price_minor)}</td><td>{mad(line.line_total_minor)}</td></tr>)}</tbody></table></div>
+    <dl class="admin-quote-totals"><div><dt>Sous-total</dt><dd>{mad(quote.subtotal_minor)}</dd></div><div><dt>Remise ({Number(quote.discount_bps)/100} %)</dt><dd>− {mad(quote.discount_minor)}</dd></div><div><dt>TVA ({Number(quote.tax_bps)/100} %)</dt><dd>{mad(quote.tax_minor)}</dd></div><div class="total"><dt>Total TTC</dt><dd>{mad(quote.total_minor)}</dd></div></dl>
+    {quote.payment_terms && <p><strong>Conditions de paiement :</strong> {quote.payment_terms}</p>}{quote.terms && <p class="admin-message"><strong>Conditions proposées :</strong><br>{quote.terms}</p>}
+  </article>
+  <div class="admin-detail-grid"><section class="admin-panel"><h2>Suivi commercial</h2><p><a href={quote.client_id ? `/admin/clients/${quote.client_id}/` : `/admin/prospects/${quote.lead_id}/`}>{quote.company || quote.lead_name} →</a></p><p>Statut : <strong>{quoteStatuses[quote.status]}</strong></p>{quote.accepted_at && <p>Acceptation enregistrée le {new Intl.DateTimeFormat('fr-MA', { timeZone: 'Africa/Casablanca', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(quote.accepted_at))}.</p>}{quote.acceptance_reference && <p>Référence de l’accord : {quote.acceptance_reference}</p>}{quote.notes && <p class="admin-message"><strong>Notes internes :</strong><br>{quote.notes}</p>}</section>
+  {can(Astro.locals.admin!.role, 'quotes.manage') && next.length > 0 && <form class="admin-panel" action="/admin/action" method="post" data-admin-form><AdminFields intent="quote-status" /><input type="hidden" name="id" value={quote.id}><input type="hidden" name="version" value={quote.updated_at}><h2>Changer le statut</h2><label>Nouveau statut<select name="status">{next.map(status => <option value={status}>{quoteStatuses[status as keyof typeof quoteStatuses]}</option>)}</select></label>{quote.status === 'sent' && <label>Référence de l’accord client, si accepté<input name="acceptance_reference" maxlength="500" placeholder="Ex. e-mail du 12/06, référence contractuelle"></label>}<p class="admin-help">L’acceptation exige une référence à l’accord reçu. Conservez la preuve dans votre dossier client.</p><p data-form-feedback role="status"></p><button class="admin-button">Enregistrer le statut</button></form>}
+  </div>
+</AdminLayout>

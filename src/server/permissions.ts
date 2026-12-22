@@ -9,15 +9,15 @@ export const roles = {
 } as const;
 
 export type Role = keyof typeof roles;
-export type Permission = 'dashboard.read' | 'leads.read' | 'leads.manage' | 'clients.read' | 'clients.manage' | 'projects.read' | 'projects.manage' | 'tasks.read' | 'tasks.manage' | 'posts.read' | 'posts.write' | 'posts.publish' | 'media.read' | 'media.manage' | 'services.read' | 'services.manage' | 'portfolio.read' | 'portfolio.manage' | 'users.manage' | 'audit.read';
+export type Permission = 'dashboard.read' | 'leads.read' | 'leads.manage' | 'clients.read' | 'clients.manage' | 'projects.read' | 'projects.manage' | 'tasks.read' | 'tasks.manage' | 'quotes.read' | 'quotes.manage' | 'posts.read' | 'posts.write' | 'posts.publish' | 'media.read' | 'media.manage' | 'services.read' | 'services.manage' | 'portfolio.read' | 'portfolio.manage' | 'users.manage' | 'audit.read';
 
 const grants: Record<Role, readonly Permission[]> = {
-  super_admin: ['dashboard.read', 'leads.read', 'leads.manage', 'clients.read', 'clients.manage', 'projects.read', 'projects.manage', 'tasks.read', 'tasks.manage', 'posts.read', 'posts.write', 'posts.publish', 'media.read', 'media.manage', 'services.read', 'services.manage', 'portfolio.read', 'portfolio.manage', 'users.manage', 'audit.read'],
-  commercial: ['dashboard.read', 'leads.read', 'leads.manage', 'clients.read', 'clients.manage', 'projects.read'],
+  super_admin: ['dashboard.read', 'leads.read', 'leads.manage', 'clients.read', 'clients.manage', 'projects.read', 'projects.manage', 'tasks.read', 'tasks.manage', 'quotes.read', 'quotes.manage', 'posts.read', 'posts.write', 'posts.publish', 'media.read', 'media.manage', 'services.read', 'services.manage', 'portfolio.read', 'portfolio.manage', 'users.manage', 'audit.read'],
+  commercial: ['dashboard.read', 'leads.read', 'leads.manage', 'clients.read', 'clients.manage', 'projects.read', 'quotes.read', 'quotes.manage'],
   project_manager: ['dashboard.read', 'leads.read', 'clients.read', 'projects.read', 'projects.manage', 'tasks.read', 'tasks.manage'],
   content_editor: ['dashboard.read', 'posts.read', 'posts.write', 'posts.publish', 'media.read', 'media.manage', 'services.read', 'services.manage', 'portfolio.read', 'portfolio.manage'],
   seo_specialist: ['dashboard.read', 'posts.read', 'posts.write', 'media.read', 'services.read'],
-  accountant: ['dashboard.read', 'leads.read', 'clients.read', 'projects.read'],
+  accountant: ['dashboard.read', 'leads.read', 'clients.read', 'projects.read', 'quotes.read'],
   collaborator: ['dashboard.read', 'tasks.read'],
 };
 
@@ -32,6 +32,7 @@ export function routePermission(path: string): Permission | null {
   if (path.startsWith('/admin/clients')) return 'clients.read';
   if (path.startsWith('/admin/projets')) return 'projects.read';
   if (path.startsWith('/admin/taches')) return 'tasks.read';
+  if (path.startsWith('/admin/devis')) return 'quotes.read';
   if (path.startsWith('/admin/articles')) return 'posts.read';
   if (path.startsWith('/admin/images')) return 'media.read';
   if (path.startsWith('/admin/expertises')) return 'services.read';
@@ -48,6 +49,7 @@ export function actionPermission(intent: string): Permission | null {
   if (intent === 'lead-convert' || intent === 'client' || intent === 'client-create') return 'clients.manage';
   if (intent === 'project' || intent === 'project-create' || intent === 'task-create') return 'projects.manage';
   if (intent === 'task') return 'tasks.read';
+  if (intent === 'quote-create' || intent === 'quote-status') return 'quotes.manage';
   if (intent === 'upload' || intent === 'media-alt' || intent === 'image-slot') return 'media.manage';
   if (intent === 'post') return 'posts.write';
   if (intent === 'service') return 'services.manage';

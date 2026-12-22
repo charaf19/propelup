@@ -12,6 +12,7 @@ Astro fonctionne en mode serveur avec l’adaptateur Node. Le développement loc
 - `services`, `portfolio_projects`, `posts`, `media`, `image_slots` : contenu public et médias.
 - `inquiries`, `leads`, `lead_activities`, `clients` : demandes, suivi commercial et clients.
 - `agency_projects`, `agency_tasks` : projets et tâches.
+- `agency_quotes`, `quote_lines`, `quote_counters` : propositions commerciales, lignes et numérotation annuelle.
 
 Les montants sont stockés en centimes de MAD, sans calcul en nombres flottants au moment de la saisie. Les informations de démonstration du site public ne deviennent pas automatiquement des clients réels.
 
@@ -28,9 +29,10 @@ Les montants sont stockés en centimes de MAD, sans calcul en nombres flottants 
 - Clients, projets et tâches enregistrés dans la base, avec création de tâches types par expertise.
 - Invitations des membres, changement de rôle, désactivation et journal d’activité.
 - Navigation repliable, recherche dans les dossiers accessibles et notifications calculées à partir des données actuelles.
+- Devis commerciaux avec numérotation transactionnelle, calculs exacts en centimes et suivi manuel des statuts et accords.
 
 ## Suite du chantier
 
-Le périmètre complet demandé reste plus large que ces modules. Les pages structurées du CMS, les révisions, le pipeline visuel, les devis commerciaux générés, la facturation, les paiements, le calendrier, les statistiques connectées, l’automatisation et le portail client n’ont pas encore été implémentés. Aucun chiffre, client ou résultat n’a été inventé pour les remplir. Aucun déploiement de production n’a été effectué.
+Le périmètre complet demandé reste plus large que ces modules. Les pages structurées du CMS, les révisions, le pipeline visuel, l’édition des brouillons de devis, le PDF, l’envoi de devis par e-mail, la facturation, les paiements, le calendrier, les statistiques connectées, l’automatisation et le portail client n’ont pas encore été implémentés. Le passage du statut d’un devis à « envoyé » est un enregistrement manuel après envoi par un canal externe. La référence d’acceptation est saisie par l’équipe et ne remplace pas une preuve conservée dans un dossier client. Aucun chiffre, client ou résultat n’a été inventé pour les remplir. Aucun déploiement de production n’a été effectué.
 
 Avant déploiement, vérifier les migrations et les permissions sur une copie MySQL de l’environnement cible. Le test automatisé actuel couvre SQLite et le serveur Node compilé, mais aucun serveur MySQL n’était disponible pendant ce développement. Sauvegarder la base et tester la restauration avant de mettre à niveau le site en service.

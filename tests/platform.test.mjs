@@ -54,7 +54,7 @@ test('migrations, access control, content publishing and inquiry association', a
   }
   assert.ok(ready, output);
   database = new DatabaseSync(join(dataDir, 'propelup.sqlite'));
-  assert.equal(database.prepare('SELECT COUNT(*) AS total FROM schema_migrations').get().total, 7);
+  assert.equal(database.prepare('SELECT COUNT(*) AS total FROM schema_migrations').get().total, 8);
   assert.equal(database.prepare('SELECT COUNT(*) AS total FROM services').get().total, 8);
   assert.equal(database.prepare('SELECT COUNT(*) AS total FROM portfolio_projects').get().total, 5);
   const preserved = database.prepare('SELECT lead_id, status, notes FROM inquiries WHERE id = ?').get(historicalId);
@@ -121,6 +121,20 @@ test('migrations, access control, content publishing and inquiry association', a
   const dashboardHTML = await dashboard.text();
   assert.match(dashboardHTML, /Clients actifs/);
   assert.match(dashboardHTML, /Pipeline commercial/);
+  const newQuote = await postAction({ intent: 'quote-create', client_id: clientId, lead_id: '', title: 'Site Atelier Exemple', issued_at: '2026-04-01', expires_at: '2026-05-01', discount: '10', tax: '20', line_description: 'Conception du site', line_quantity: '1.5', line_price: '100.10', payment_terms: 'À la livraison', notes: '', terms: '' });
+  assert.equal(newQuote.status, 200, `${await newQuote.text()} ${output}`);
+  const commercialQuote = database.prepare("SELECT * FROM agency_quotes WHERE title = 'Site Atelier Exemple'").get();
+  assert.equal(commercialQuote.quote_number, 'PU-2026-00001');
+  assert.equal(commercialQuote.subtotal_minor, 15015);
+  assert.equal(commercialQuote.total_minor, 16216);
+  assert.equal((await fetch(`${origin}/admin/devis/${commercialQuote.id}/`, { headers: { Cookie: cookie } })).status, 200);
+  const sent = await postAction({ intent: 'quote-status', id: commercialQuote.id, version: commercialQuote.updated_at, status: 'sent' });
+  assert.equal(sent.status, 200, await sent.text());
+  const sentVersion = database.prepare('SELECT updated_at FROM agency_quotes WHERE id = ?').get(commercialQuote.id).updated_at;
+  assert.equal((await postAction({ intent: 'quote-status', id: commercialQuote.id, version: sentVersion, status: 'accepted' })).status, 400);
+  const accepted = await postAction({ intent: 'quote-status', id: commercialQuote.id, version: sentVersion, status: 'accepted', acceptance_reference: 'Accord écrit du client' });
+  assert.equal(accepted.status, 200, await accepted.text());
+  assert.ok(database.prepare('SELECT accepted_at FROM agency_quotes WHERE id = ?').get(commercialQuote.id).accepted_at);
 
   const project = database.prepare("SELECT * FROM portfolio_projects WHERE slug = 'ligne-claire'").get();
   const projectData = JSON.parse(project.data_json);

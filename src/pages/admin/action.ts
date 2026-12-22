@@ -12,6 +12,7 @@ import { filters, type Project } from '../../portfolio';
 import { stages } from '../../server/leads';
 import { roles, type Role } from '../../server/permissions';
 import { priorities, projectStatuses, taskStatuses, projectTemplates } from '../../server/agency';
+import { calculateQuote } from '../../server/finance';
 
 function moneyMinor(value: string) {
   if (!/^\d{1,10}(?:[.,]\d{1,2})?$/.test(value || '0')) throw new FormError('Montant invalide.');
@@ -332,6 +333,54 @@ export const POST: APIRoute = async context => {
         if (!changed) throw new FormError('Cette tâche a été modifiée dans une autre fenêtre. Rechargez la page.', 409);
         await audit(admin.admin_id, 'task.updated', 'task', id, `Statut ${status}`);
         redirect = `/admin/taches/${id}/?saved=1`;
+        break;
+      }
+      case 'quote-create': {
+        const clientId = field(data, 'client_id', 36) || null;
+        const leadId = field(data, 'lead_id', 36) || null;
+        if (Number(Boolean(clientId)) + Number(Boolean(leadId)) !== 1) throw new FormError('Choisissez un client ou un prospect.');
+        if (clientId && !(await query('SELECT id FROM clients WHERE id = ?', [clientId])).length) throw new FormError('Client introuvable.');
+        if (leadId && !(await query('SELECT id FROM leads WHERE id = ?', [leadId])).length) throw new FormError('Prospect introuvable.');
+        const issued = dateField(field(data, 'issued_at', 10, true))!;
+        const expires = dateField(field(data, 'expires_at', 10, true))!;
+        if (expires < issued) throw new FormError('La date d’expiration doit suivre la date de création.');
+        const descriptions = data.getAll('line_description').map(value => typeof value === 'string' ? value.trim() : '');
+        const quantities = data.getAll('line_quantity').map(value => typeof value === 'string' ? value.trim() : '');
+        const prices = data.getAll('line_price').map(value => typeof value === 'string' ? value.trim() : '');
+        if (descriptions.length !== quantities.length || descriptions.length !== prices.length) throw new FormError('Lignes de devis invalides.');
+        const inputs = descriptions.map((description, index) => ({ description, quantity: quantities[index], unitPrice: prices[index] })).filter(item => item.description || item.quantity || item.unitPrice);
+        const totals = calculateQuote(inputs, field(data, 'discount', 6) || '0', field(data, 'tax', 6) || '0');
+        const id = randomUUID();
+        const year = Number(issued.slice(0,4));
+        const now = new Date().toISOString();
+        const number = await transaction(async db => {
+          let changed = await db.run('UPDATE quote_counters SET next_number = next_number + 1 WHERE year = ?', [year]);
+          if (!changed) {
+            try { await db.run('INSERT INTO quote_counters (year, next_number) VALUES (?, 1)', [year]); }
+            catch { changed = await db.run('UPDATE quote_counters SET next_number = next_number + 1 WHERE year = ?', [year]); if (!changed) throw new Error('Quotation counter unavailable.'); }
+          }
+          const [counter] = await db.rows<{ next_number: number }>('SELECT next_number FROM quote_counters WHERE year = ?', [year]);
+          const quoteNumber = `PU-${year}-${String(counter.next_number).padStart(5, '0')}`;
+          await db.run('INSERT INTO agency_quotes (id, quote_number, client_id, lead_id, title, issued_at, expires_at, subtotal_minor, discount_bps, discount_minor, tax_bps, tax_minor, total_minor, payment_terms, notes, terms, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [id, quoteNumber, clientId, leadId, field(data, 'title', 180, true), issued, expires, Number(totals.subtotalMinor), Number(totals.discountBps), Number(totals.discountMinor), Number(totals.taxBps), Number(totals.taxMinor), Number(totals.totalMinor), field(data, 'payment_terms', 500), field(data, 'notes', 10000), field(data, 'terms', 10000), now, now]);
+          for (const [index, line] of totals.lines.entries()) await db.run('INSERT INTO quote_lines (id, quote_id, position, description, quantity_milli, unit_price_minor, line_total_minor) VALUES (?, ?, ?, ?, ?, ?, ?)', [randomUUID(), id, index, line.description, Number(line.quantityMilli), Number(line.unitPriceMinor), Number(line.totalMinor)]);
+          return quoteNumber;
+        });
+        await audit(admin.admin_id, 'quote.created', 'quote', id, number);
+        redirect = `/admin/devis/${id}/?saved=1`;
+        break;
+      }
+      case 'quote-status': {
+        const id = field(data, 'id', 36, true);
+        const [quote] = await query<{ status: string; quote_number: string }>('SELECT status, quote_number FROM agency_quotes WHERE id = ?', [id]);
+        if (!quote) throw new FormError('Devis introuvable.', 404);
+        const next = field(data, 'status', 20, true);
+        const transitions: Record<string, string[]> = { draft: ['sent', 'cancelled'], sent: ['accepted', 'rejected', 'expired', 'cancelled'], accepted: [], rejected: [], expired: [], cancelled: [] };
+        if (!transitions[quote.status]?.includes(next)) throw new FormError('Ce changement de statut n’est pas autorisé.');
+        const reference = next === 'accepted' ? field(data, 'acceptance_reference', 500, true) : '';
+        const changed = await execute('UPDATE agency_quotes SET status = ?, acceptance_reference = ?, accepted_at = ?, updated_at = ? WHERE id = ? AND updated_at = ?', [next, reference, next === 'accepted' ? new Date().toISOString() : null, new Date().toISOString(), id, field(data, 'version', 30, true)]);
+        if (!changed) throw new FormError('Ce devis a été modifié dans une autre fenêtre. Rechargez la page.', 409);
+        await audit(admin.admin_id, 'quote.status', 'quote', id, `${quote.quote_number} · ${next}`);
+        redirect = `/admin/devis/${id}/?saved=1`;
         break;
       }
       case 'user-status': {
