@@ -54,6 +54,9 @@ test('migrations, access control, content publishing and inquiry association', a
     await new Promise(resolve => setTimeout(resolve, 150));
   }
   assert.ok(ready, output);
+  const health = await fetch(`${origin}/healthz`);
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { ok: true });
   database = new DatabaseSync(join(dataDir, 'propelup.sqlite'));
   assert.equal(database.prepare('SELECT COUNT(*) AS total FROM schema_migrations').get().total, 8);
   assert.equal(database.prepare('SELECT COUNT(*) AS total FROM services').get().total, 8);

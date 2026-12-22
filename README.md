@@ -41,7 +41,7 @@ Les sessions durent huit heures. La déconnexion révoque la session courante. U
 
 ## Déploiement Hostinger Node.js
 
-Importez propelup-astro-source.zip dans une application Node.js Hostinger. Choisissez le preset backend Astro.
+Déployez le dépôt Git ou une archive des fichiers source dans une application Node.js Hostinger. Choisissez le preset Astro côté serveur. Le guide détaillé est dans [docs/HOSTINGER.md](docs/HOSTINGER.md).
 
 | Paramètre | Valeur |
 | --- | --- |
@@ -63,7 +63,7 @@ Créez ou associez une base MySQL dans Hostinger, puis configurez ces variables 
 | ADMIN_PASSWORD | Mot de passe initial unique de 14 caractères minimum |
 | HOST | 0.0.0.0 |
 
-Encodez les caractères spéciaux du nom d’utilisateur et du mot de passe dans DATABASE_URL. Utilisez les informations de connexion fournies par votre hébergeur. Les tables sont créées automatiquement au démarrage avec CREATE TABLE IF NOT EXISTS et des migrations versionnées. Le compte de base doit disposer des autorisations de création, lecture, insertion, modification et suppression. Sauvegardez la base avant la première mise à niveau.
+Hostinger peut ajouter `DATABASE_URL` automatiquement quand la base est associée à l’application. Si vous la renseignez manuellement, utilisez les informations fournies par Hostinger et encodez les caractères spéciaux du nom d’utilisateur et du mot de passe. Les tables sont créées automatiquement au démarrage avec CREATE TABLE IF NOT EXISTS et des migrations versionnées. Le compte de base doit disposer des autorisations de création, modification du schéma et des index, lecture, insertion, modification et suppression. Sauvegardez la base avant la première mise à niveau.
 
 Les images importées, leurs variantes optimisées, les articles, les demandes et les sessions sont stockés dans MySQL. Ils survivent aux remplacements des fichiers de l’application. Les originaux sont réencodés en WebP en trois tailles et leurs métadonnées sont retirées. Les sauvegardes de la base doivent inclure les colonnes binaires des images.
 
@@ -83,6 +83,6 @@ npm run check vérifie les types et les composants. npm test compile l’applica
 
 Les pages se trouvent dans src/pages/, les composants dans src/components/ et la logique serveur dans src/server/. src/site.ts et src/portfolio.ts servent de données initiales pour les expertises et les concepts du portfolio. Après migration, les pages publiques utilisent les enregistrements de la base. src/styles/admin.css contient les styles de l’administration. Les styles publics partagés restent dans public/assets/.
 
-Les coordonnées publiques de démonstration se remplacent avec les variables PUBLIC_CONTACT_EMAIL, PUBLIC_CONTACT_PHONE, PUBLIC_CONTACT_LOCATION, PUBLIC_INSTAGRAM_URL et PUBLIC_LINKEDIN_URL. Configurez ces valeurs avant la compilation. Ajustez aussi site dans astro.config.mjs si le domaine principal change.
+Les coordonnées publiques de démonstration se remplacent avec les variables PUBLIC_CONTACT_EMAIL, PUBLIC_CONTACT_PHONE, PUBLIC_CONTACT_LOCATION, PUBLIC_INSTAGRAM_URL et PUBLIC_LINKEDIN_URL. Configurez ces valeurs avant la compilation. `SITE_URL` détermine aussi le domaine canonique au moment de la compilation ; redéployez après un changement de domaine.
 
 La vidéo locale joue en boucle sans son et respecte la réduction des animations. [Crédits et licences](CREDITS.md)
