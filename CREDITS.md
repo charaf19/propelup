@@ -30,3 +30,5 @@ Le contexte oléicole des concepts de coopératives est documenté par l’[Offi
 ## Polices
 
 Bricolage Grotesque et Inter sont hébergées avec le site. Les textes de licence SIL Open Font License sont inclus dans `public/assets/fonts/`.
+
+`inter-pdf.ttf` est une conversion locale de `inter.woff2` utilisée pour intégrer les caractères français dans les PDF de devis. Elle conserve la même licence Inter OFL incluse dans ce dossier.

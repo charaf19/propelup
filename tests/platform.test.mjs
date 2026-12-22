@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { PDFDocument } from 'pdf-lib';
 
 async function freePort() {
   const socket = createServer();
@@ -128,6 +129,13 @@ test('migrations, access control, content publishing and inquiry association', a
   assert.equal(commercialQuote.subtotal_minor, 15015);
   assert.equal(commercialQuote.total_minor, 16216);
   assert.equal((await fetch(`${origin}/admin/devis/${commercialQuote.id}/`, { headers: { Cookie: cookie } })).status, 200);
+  const pdfResponse = await fetch(`${origin}/admin/devis/${commercialQuote.id}/pdf/`, { headers: { Cookie: cookie } });
+  assert.equal(pdfResponse.status, 200, output);
+  assert.match(pdfResponse.headers.get('content-type') || '', /application\/pdf/);
+  const pdfBytes = new Uint8Array(await pdfResponse.arrayBuffer());
+  assert.equal(new TextDecoder().decode(pdfBytes.slice(0,5)), '%PDF-');
+  assert.ok((await PDFDocument.load(pdfBytes)).getPageCount() >= 1);
+  assert.equal((await fetch(`${origin}/admin/devis/${commercialQuote.id}/pdf/`, { redirect: 'manual' })).status, 303);
   const sent = await postAction({ intent: 'quote-status', id: commercialQuote.id, version: commercialQuote.updated_at, status: 'sent' });
   assert.equal(sent.status, 200, await sent.text());
   const sentVersion = database.prepare('SELECT updated_at FROM agency_quotes WHERE id = ?').get(commercialQuote.id).updated_at;

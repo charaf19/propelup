@@ -13,6 +13,7 @@ const next = destinations[quote.status] || [];
 ---
 <AdminLayout title={quote.quote_number} description={quote.title}>
   <a slot="actions" href="/admin/devis/">← Tous les devis</a>
+  <p><a class="admin-button secondary" href={`/admin/devis/${quote.id}/pdf/`}>Télécharger le PDF ↓</a></p>
   <article id="quote-document" class="admin-panel admin-quote-document"><div class="admin-section-heading"><div><p class="admin-kicker">PropelUp Agency</p><h2>Devis {quote.quote_number}</h2></div><span class="admin-badge">{quoteStatuses[quote.status]}</span></div>
     <dl class="admin-facts"><div><dt>Projet</dt><dd>{quote.title}</dd></div><div><dt>Destinataire</dt><dd>{quote.company || quote.lead_name}</dd></div><div><dt>Émis le</dt><dd>{quote.issued_at}</dd></div><div><dt>Valable jusqu’au</dt><dd>{quote.expires_at}</dd></div></dl>
     <div class="admin-table-wrap"><table><thead><tr><th>Prestation</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>{lines.map(line => <tr><td>{line.description}</td><td>{new Intl.NumberFormat('fr-MA', { maximumFractionDigits: 3 }).format(Number(line.quantity_milli)/1000)}</td><td>{mad(line.unit_price_minor)}</td><td>{mad(line.line_total_minor)}</td></tr>)}</tbody></table></div>
