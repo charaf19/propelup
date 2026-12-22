@@ -48,7 +48,7 @@ Déployez le dépôt Git ou une archive des fichiers source dans une application
 | Version Node.js | 24.x |
 | Commande de compilation | npm run build |
 | Commande de démarrage | npm start |
-| Point d’entrée | dist/server/entry.mjs |
+| Point d’entrée généré, depuis la racine du projet | dist/server/entry.mjs |
 | Dossier généré | dist |
 | Adresse d’écoute | HOST=0.0.0.0 |
 | Port | Le PORT attribué par l’hébergeur |

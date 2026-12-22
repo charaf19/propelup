@@ -27,10 +27,12 @@ Dans hPanel, choisissez **Create site → Web App** et votre domaine. Importez l
 | Gestionnaire | npm |
 | Build | `npm run build` |
 | Output | `dist` |
-| Entry file, si demandé | `dist/server/entry.mjs` |
+| Entry file, si demandé | `server/entry.mjs` si le champ est relatif à `dist`, ou `dist/server/entry.mjs` s’il est relatif à la racine du projet |
 | Start command, si demandé | `npm start` |
 
 Laissez Hostinger définir `PORT`. Si un hôte d’écoute est demandé, ajoutez `HOST=0.0.0.0`.
+
+`npm run build` crée réellement `dist/server/entry.mjs`. Le dossier `dist/` est généré au build et exclu de Git : son absence sur GitHub est normale. Si un journal Hostinger recherche `dist/dist/server/entry.mjs`, le préfixe `dist` a été appliqué deux fois : indiquez `server/entry.mjs` dans **Entry file**. Vérifiez le chemin manquant exact du journal avant de modifier d’autres paramètres. Si Hostinger recherche un autre fichier comme `index.js` ou `src/server.js`, remplacez cette valeur par le point d’entrée Astro généré.
 
 ## 3. Associer MySQL
 
