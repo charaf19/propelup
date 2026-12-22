@@ -12,6 +12,7 @@ if (!item) return Astro.redirect('/admin/demandes/');
     <section class="admin-panel"><div class="admin-section-heading"><h2>{item.name}</h2><span class:list={['admin-badge', item.status]}>{statusLabels[item.status]}</span></div>
       <dl class="admin-facts">{[['E-mail', item.email], ['Organisation', item.organization], ['Téléphone', item.phone], ['Services', item.services], ['Sujet', item.subject], ['Budget estimé', item.budget], ['Échéance souhaitée', item.timeline]].filter(([,v])=>v).map(([key,value]) => <div><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
       <h3>{item.kind === 'quote' ? 'Le projet' : 'Le message'}</h3><p class="admin-message">{item.message}</p>
+      {item.lead_id && <a class="text-link" href={`/admin/prospects/${item.lead_id}/`}>Voir le prospect associé →</a>}
       <a class="admin-button secondary" href={`mailto:${item.email}?subject=${encodeURIComponent('Votre demande auprès de PropelUp')}`}>Répondre par e-mail ↗</a>
     </section>
     <form class="admin-panel" action="/admin/action" method="post" data-admin-form><AdminFields intent="inquiry" /><input type="hidden" name="id" value={item.id}><input type="hidden" name="version" value={item.updated_at}>

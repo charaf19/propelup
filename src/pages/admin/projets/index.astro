@@ -1,0 +1,20 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { query } from '../../../server/db';
+import { projectStatuses, type AgencyProject } from '../../../server/agency';
+import { can } from '../../../server/permissions';
+const status = Object.hasOwn(projectStatuses, Astro.url.searchParams.get('status') || '') ? Astro.url.searchParams.get('status')! : '';
+const search = (Astro.url.searchParams.get('q') || '').trim().slice(0, 120);
+const page = Math.max(1, Math.min(100000, Math.floor(Number(Astro.url.searchParams.get('page')) || 1)));
+const conditions = ['1=1']; const values: string[] = [];
+if (status) { conditions.push('agency_projects.status = ?'); values.push(status); }
+if (search) { conditions.push('(agency_projects.title LIKE ? OR clients.company LIKE ?)'); values.push(`%${search}%`, `%${search}%`); }
+const projects = await query<AgencyProject & { company: string }>(`SELECT agency_projects.*, clients.company FROM agency_projects JOIN clients ON clients.id = agency_projects.client_id WHERE ${conditions.join(' AND ')} ORDER BY agency_projects.created_at DESC LIMIT 26 OFFSET ${(page-1)*25}`, values);
+const pageURL = (number: number) => { const url = new URL(Astro.url); url.searchParams.set('page', String(number)); return url.pathname + url.search; };
+---
+<AdminLayout title="Projets" description="Travaux en cours pour les clients de l’agence.">
+  {can(Astro.locals.admin!.role, 'projects.manage') && <a slot="actions" class="admin-button" href="/admin/projets/nouveau/">Nouveau projet +</a>}
+  <form class="admin-filters" method="get"><label>Rechercher<input type="search" name="q" value={search} placeholder="Projet ou client"></label><label>Statut<select name="status"><option value="">Tous les statuts</option>{Object.entries(projectStatuses).map(([key,label]) => <option value={key} selected={key === status}>{label}</option>)}</select></label><button class="admin-button secondary">Filtrer</button></form>
+  <div class="admin-panel admin-table-wrap">{projects.length ? <table><thead><tr><th>Projet</th><th>Client</th><th>Statut</th><th>Progression</th><th>Échéance</th></tr></thead><tbody>{projects.slice(0,25).map(project => <tr><td><a href={`/admin/projets/${project.id}/`}>{project.title}</a></td><td>{project.company}</td><td><span class="admin-badge">{projectStatuses[project.status]}</span></td><td>{project.progress} %</td><td>{project.deadline || 'À définir'}</td></tr>)}</tbody></table> : <div class="admin-empty"><h2>Aucun projet à afficher.</h2><p>Créez un projet depuis un client actif.</p></div>}</div>
+  <nav class="admin-pagination" aria-label="Pagination">{page > 1 && <a href={pageURL(page-1)}>← Précédent</a>}{projects.length > 25 && <a href={pageURL(page+1)}>Suivant →</a>}</nav>
+</AdminLayout>

@@ -1,0 +1,19 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { query } from '../../../server/db';
+import { taskStatuses, priorities, type AgencyTask } from '../../../server/agency';
+import { can } from '../../../server/permissions';
+const admin = Astro.locals.admin!;
+const manager = can(admin.role, 'tasks.manage');
+const [task] = await query<AgencyTask & { project_title: string }>('SELECT agency_tasks.*, agency_projects.title AS project_title FROM agency_tasks JOIN agency_projects ON agency_projects.id = agency_tasks.project_id WHERE agency_tasks.id = ?', [Astro.params.id || '']);
+if (!task) return Astro.redirect('/admin/taches/');
+if (!manager && task.assignee_id !== admin.admin_id) { Astro.response.status = 403; return new Response('Accès refusé.', { status: 403 }); }
+const staff = manager ? await query<{ id: string; email: string }>('SELECT id, email FROM admins WHERE active = 1 ORDER BY email') : [];
+---
+<AdminLayout title={task.title} description={task.project_title}>
+  <a slot="actions" href="/admin/taches/">← Toutes les tâches</a>
+  <div class="admin-detail-grid"><section class="admin-panel"><h2>Détails</h2><p class="admin-message">{task.description || 'Aucune description.'}</p><dl class="admin-facts"><div><dt>Projet</dt><dd>{manager ? <a href={`/admin/projets/${task.project_id}/`}>{task.project_title}</a> : task.project_title}</dd></div><div><dt>Statut</dt><dd>{taskStatuses[task.status]}</dd></div><div><dt>Priorité</dt><dd>{priorities[task.priority]}</dd></div><div><dt>Échéance</dt><dd>{task.due_date || 'À planifier'}</dd></div></dl></section>
+    <form class="admin-panel" action="/admin/action" method="post" data-admin-form><AdminFields intent="task" /><input type="hidden" name="id" value={task.id}><input type="hidden" name="version" value={task.updated_at}><h2>Mettre à jour</h2>{manager && <><label>Titre<input name="title" value={task.title} required maxlength="180"></label><label>Description<textarea name="description" rows="5" maxlength="10000">{task.description}</textarea></label><label>Attribuer à<select name="assignee_id"><option value="">Non attribuée</option>{staff.map(user => <option value={user.id} selected={user.id === task.assignee_id}>{user.email}</option>)}</select></label><label>Priorité<select name="priority">{Object.entries(priorities).map(([key,label]) => <option value={key} selected={key === task.priority}>{label}</option>)}</select></label><label>Échéance<input type="date" name="due_date" value={task.due_date || ''}></label></>}<label>Statut<select name="status">{Object.entries(taskStatuses).map(([key,label]) => <option value={key} selected={key === task.status}>{label}</option>)}</select></label><p data-form-feedback role="status"></p><button class="admin-button">Enregistrer</button></form>
+  </div>
+</AdminLayout>

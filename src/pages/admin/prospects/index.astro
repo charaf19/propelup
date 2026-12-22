@@ -1,0 +1,21 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { query } from '../../../server/db';
+import { stages, type Lead } from '../../../server/leads';
+import { dateLabel } from '../../../server/content';
+import { can } from '../../../server/permissions';
+const stage = Object.hasOwn(stages, Astro.url.searchParams.get('stage') || '') ? Astro.url.searchParams.get('stage')! : '';
+const search = (Astro.url.searchParams.get('q') || '').trim().slice(0, 120);
+const page = Math.max(1, Math.min(100000, Math.floor(Number(Astro.url.searchParams.get('page')) || 1)));
+const where = ['1=1']; const values: string[] = [];
+if (stage) { where.push('stage = ?'); values.push(stage); }
+if (search) { where.push('(name LIKE ? OR email LIKE ? OR company LIKE ?)'); values.push(...Array(3).fill(`%${search}%`)); }
+const leads = await query<Lead>(`SELECT * FROM leads WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 26 OFFSET ${(page - 1) * 25}`, values);
+const pageURL = (number: number) => { const url = new URL(Astro.url); url.searchParams.set('page', String(number)); return url.pathname + url.search; };
+---
+<AdminLayout title="Prospects" description="Contacts reçus et opportunités suivies par l’agence.">
+  {can(Astro.locals.admin!.role, 'leads.manage') && <a slot="actions" class="admin-button" href="/admin/prospects/nouveau/">Nouveau prospect +</a>}
+  <form class="admin-filters" method="get"><label>Rechercher<input type="search" name="q" value={search} placeholder="Nom, e-mail ou organisation"></label><label>Étape<select name="stage"><option value="">Toutes les étapes</option>{Object.entries(stages).map(([key,label]) => <option value={key} selected={key === stage}>{label}</option>)}</select></label><button class="admin-button secondary">Filtrer</button></form>
+  <div class="admin-panel admin-table-wrap">{leads.length ? <table><thead><tr><th>Prospect</th><th>Services</th><th>Étape</th><th>Suivi</th></tr></thead><tbody>{leads.slice(0,25).map(lead => <tr><td><a href={`/admin/prospects/${lead.id}/`}>{lead.name}</a><small>{lead.company || lead.email}</small></td><td>{lead.services || 'À définir'}</td><td><span class="admin-badge">{stages[lead.stage]}</span></td><td>{lead.follow_up_at ? dateLabel(lead.follow_up_at) : 'À planifier'}</td></tr>)}</tbody></table> : <div class="admin-empty"><h2>Aucun prospect à afficher.</h2><p>Les prochains messages et demandes de devis alimenteront ce tableau.</p></div>}</div>
+  <nav class="admin-pagination" aria-label="Pagination">{page > 1 && <a href={pageURL(page - 1)}>← Précédent</a>}{leads.length > 25 && <a href={pageURL(page + 1)}>Suivant →</a>}</nav>
+</AdminLayout>

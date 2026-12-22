@@ -1,0 +1,35 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { getServices } from '../../../server/services';
+import { imageSlots } from '../../../server/content';
+import { services as originals } from '../../../site';
+const service = (await getServices(true)).find(item => item.id === Astro.params.id);
+if (!service) return Astro.redirect('/admin/expertises/');
+---
+<AdminLayout title={service.title} description="Les modifications publiées apparaissent sur l’accueil, la page Expertises et le formulaire de devis.">
+  <a slot="actions" href="/admin/expertises/">← Toutes les expertises</a>
+  <form class="admin-editor" action="/admin/action" method="post" data-admin-form>
+    <AdminFields intent="service" /><input type="hidden" name="id" value={service.id}><input type="hidden" name="version" value={service.updated_at}>
+    <section class="admin-panel"><h2>Contenu</h2>
+      <label>Titre<input name="title" value={service.title} required maxlength="180"></label>
+      <label>Résumé<textarea name="description" required maxlength="1000" rows="3">{service.description}</textarea></label>
+      <label>Description détaillée<textarea name="detail" required maxlength="10000" rows="8">{service.detail}</textarea></label>
+      <label>Livrables, un par ligne<textarea name="deliverables" required maxlength="3000" rows="5">{service.deliverables.join('\n')}</textarea></label>
+      <label>Texte alternatif de la photo<input name="alt" value={service.alt} required maxlength="300"></label>
+      <h2>Référencement</h2>
+      <label>Titre SEO<input name="seo_title" value={service.seo_title} maxlength="180" placeholder={service.title}></label>
+      <label>Description SEO<textarea name="seo_description" maxlength="500" rows="3" placeholder={service.description}>{service.seo_description}</textarea></label>
+    </section>
+    <aside class="admin-panel admin-editor-settings"><h2>Présentation</h2>
+      <label>Adresse existante<input value={`#${service.id}`} readonly></label><p class="admin-help">Le lien historique est conservé.</p>
+      <label>Image<select name="image">{Object.entries(imageSlots).map(([value,label]) => <option value={value} selected={value === service.image}>{label}</option>)}</select></label>
+      <label>Icône<select name="icon">{originals.map(item => <option value={item.icon} selected={item.icon === service.icon}>{item.title}</option>)}</select></label>
+      <label>Ordre d’affichage<input name="display_order" type="number" min="0" max="999" value={service.display_order} required></label>
+      <label>Mise en avant<select name="featured"><option value="1" selected={service.featured}>Oui</option><option value="0" selected={!service.featured}>Non</option></select></label>
+      <label>Visibilité<select name="active"><option value="1" selected={service.active}>Visible</option><option value="0" selected={!service.active}>Masquée</option></select></label>
+      <p data-form-feedback role="status"></p><button class="admin-button">Enregistrer l’expertise</button>
+      <a href={`/nos-expertises/#${service.id}`} target="_blank" rel="noopener">Voir sur le site ↗</a>
+    </aside>
+  </form>
+</AdminLayout>

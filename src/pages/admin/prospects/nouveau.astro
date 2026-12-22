@@ -1,0 +1,13 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+---
+<AdminLayout title="Nouveau prospect" description="Créez une fiche pour une demande reçue hors du site.">
+  <a slot="actions" href="/admin/prospects/">← Tous les prospects</a>
+  <form class="admin-panel admin-account" action="/admin/action" method="post" data-admin-form><AdminFields intent="lead-create" />
+    <label>Nom complet<input name="name" maxlength="120" required></label><label>Adresse e-mail<input name="email" type="email" maxlength="254" required></label>
+    <label>Organisation<input name="company" maxlength="150"></label><label>Téléphone<input name="phone" maxlength="50"></label><label>Site web<input name="website" type="url" maxlength="300"></label>
+    <label>Services demandés<input name="services" maxlength="3000"></label><label>Budget annoncé<input name="budget" maxlength="100"></label><label>Échéance<input name="deadline" maxlength="100"></label><label>Projet<textarea name="description" maxlength="5000" rows="5"></textarea></label>
+    <p data-form-feedback role="status"></p><button class="admin-button">Créer le prospect</button>
+  </form>
+</AdminLayout>

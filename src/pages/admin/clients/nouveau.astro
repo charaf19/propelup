@@ -1,0 +1,17 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { can } from '../../../server/permissions';
+if (!can(Astro.locals.admin!.role, 'clients.manage')) return Astro.redirect('/admin/clients/');
+---
+<AdminLayout title="Nouveau client" description="Créez une fiche pour une entreprise avec laquelle vous travaillez.">
+  <form class="admin-panel admin-account" action="/admin/action" method="post" data-admin-form><AdminFields intent="client-create" />
+    <label>Entreprise<input name="company" required maxlength="150"></label>
+    <label>Contact principal<input name="contact_name" required maxlength="120"></label>
+    <label>Adresse e-mail<input type="email" name="email" required maxlength="254"></label>
+    <label>Téléphone<input name="phone" maxlength="50"></label>
+    <label>Services concernés<textarea name="services" rows="3" maxlength="3000"></textarea></label>
+    <label>Notes internes<textarea name="notes" rows="4" maxlength="10000"></textarea></label>
+    <p data-form-feedback role="status"></p><button class="admin-button">Créer le client</button>
+  </form>
+</AdminLayout>

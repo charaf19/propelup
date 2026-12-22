@@ -1,3 +1,20 @@
+const navToggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
+if (navToggle) {
+  navToggle.setAttribute('aria-controls', 'admin-sidebar');
+  const desktop = window.matchMedia('(min-width: 761px)');
+  const update = () => navToggle.setAttribute('aria-expanded', String(desktop.matches ? !document.body.classList.contains('admin-nav-collapsed') : document.body.classList.contains('admin-mobile-open')));
+  if (desktop.matches && localStorage.getItem('propelup_nav_collapsed') === '1') document.body.classList.add('admin-nav-collapsed');
+  update();
+  navToggle.addEventListener('click', () => {
+    if (desktop.matches) {
+      document.body.classList.toggle('admin-nav-collapsed');
+      localStorage.setItem('propelup_nav_collapsed', document.body.classList.contains('admin-nav-collapsed') ? '1' : '0');
+    } else document.body.classList.toggle('admin-mobile-open');
+    update();
+  });
+  desktop.addEventListener('change', () => { document.body.classList.remove('admin-mobile-open'); document.body.classList.toggle('admin-nav-collapsed', desktop.matches && localStorage.getItem('propelup_nav_collapsed') === '1'); update(); });
+}
+
 for (const form of document.querySelectorAll<HTMLFormElement>('[data-admin-form]')) {
   form.addEventListener('submit', async event => {
     event.preventDefault();

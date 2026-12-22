@@ -1,7 +1,9 @@
 ---
 import MediaImage from './MediaImage.astro';
-import { routes, services } from '../site';
+import { routes } from '../site';
+import { getServices } from '../server/services';
 import '../styles/expertise.css';
+const services = await getServices();
 ---
 
 <section class="expertises section-space" id="expertises" tabindex="-1" aria-labelledby="expertises-title">

@@ -5,8 +5,9 @@ import Expertises from '../components/Expertises.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import Partners from '../components/Partners.astro';
 import InquiryLinks from '../components/InquiryLinks.astro';
-import { projects } from '../portfolio';
+import { getProjects } from '../server/projects';
 import { routes } from '../site';
+const projects = (await getProjects()).filter(project => project.featured);
 ---
 
 <SiteLayout title="PropelUp Agency — Création, stratégie et production" description="PropelUp Agency accompagne votre marque en marketing digital, création web, design, impression, événementiel et audiovisuel. Demandez un devis pour votre projet." surface="cinematic">

@@ -10,7 +10,7 @@ export const imageSlots: Record<string, string> = {
 };
 export interface Media { id: string; name: string; alt: string; created_at: string; }
 export interface Post { id: string; slug: string; title: string; excerpt: string; body: string; cover_id: string | null; status: string; created_at: string; updated_at: string; published_at: string | null; }
-export interface Inquiry { id: string; kind: string; name: string; email: string; organization: string; phone: string; subject: string; message: string; services: string; budget: string; timeline: string; status: string; notes: string; created_at: string; updated_at: string; }
+export interface Inquiry { id: string; kind: string; name: string; email: string; organization: string; phone: string; subject: string; message: string; services: string; budget: string; timeline: string; status: string; notes: string; lead_id?: string | null; created_at: string; updated_at: string; }
 export const statusLabels: Record<string, string> = { new: 'Nouveau', progress: 'En cours', done: 'Traité', archived: 'Archivé' };
 export const dateLabel = (date: string) => new Intl.DateTimeFormat('fr-MA', { dateStyle: 'medium', timeZone: 'Africa/Casablanca' }).format(new Date(date));
 export async function imageOverride(slot: string) {

@@ -1,9 +1,10 @@
 ---
-import { services } from '../site';
+import { getServices } from '../server/services';
 
 interface Props { kind: 'contact' | 'quote'; }
 
 const { kind } = Astro.props;
+const services = await getServices();
 const quote = kind === 'quote';
 const endpoint = '/api/inquiries';
 ---

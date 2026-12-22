@@ -17,7 +17,7 @@ interface Props {
 const { title, description, image = 'working-together', imageAlt = 'Deux personnes échangent devant un ordinateur portable, vu du dessus.', surface = 'editorial' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 const override = await imageOverride(image);
-const shareImage = new URL(Astro.props.imageURL || (override ? mediaURL(override.id) : sitePath(`/assets/images/${image}-960.webp`)), canonical);
+const shareImage = new URL(Astro.props.imageURL || (image.startsWith('media:') ? mediaURL(image.slice(6)) : override ? mediaURL(override.id) : sitePath(`/assets/images/${image}-960.webp`)), canonical);
 ---
 
 <!doctype html>

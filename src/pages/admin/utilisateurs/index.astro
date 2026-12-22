@@ -1,0 +1,38 @@
+---
+import { randomBytes, randomUUID } from 'node:crypto';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { query, execute } from '../../../server/db';
+import { digest, sameOrigin } from '../../../server/auth';
+import { readForm, field } from '../../../server/forms';
+import { roles, type Role } from '../../../server/permissions';
+import { audit } from '../../../server/audit';
+const admin = Astro.locals.admin!;
+let error = '';
+let inviteUrl = '';
+if (Astro.request.method === 'POST') {
+  try {
+    if (!sameOrigin(Astro)) throw new Error('Origine invalide.');
+    const data = await readForm(Astro.request, 10000);
+    if (field(data, 'csrf', 64) !== admin.csrf) throw new Error('Session expirée. Rechargez la page.');
+    const email = field(data, 'email', 254, true).toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Adresse e-mail invalide.');
+    const role = field(data, 'role', 32, true) as Role;
+    if (!(role in roles)) throw new Error('Rôle invalide.');
+    if ((await query('SELECT id FROM admins WHERE email = ?', [email])).length) throw new Error('Un utilisateur possède déjà cette adresse.');
+    const token = randomBytes(32).toString('hex');
+    const now = new Date().toISOString();
+    await execute('INSERT INTO staff_invitations (id, email, role, token_hash, invited_by, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [randomUUID(), email, role, digest(token), admin.admin_id, new Date(Date.now() + 7 * 86400000).toISOString(), now]);
+    inviteUrl = new URL(`/admin/activation/${token}/`, process.env.SITE_URL || Astro.url.origin).href;
+    await audit(admin.admin_id, 'staff.invited', 'staff', email, `Invitation au rôle ${role}`);
+  } catch (cause) { error = cause instanceof Error ? cause.message : 'Invitation impossible.'; Astro.response.status = 400; }
+}
+const users = await query<{ id: string; email: string; role: Role; active: number }>('SELECT id, email, role, active FROM admins ORDER BY email');
+const invitations = await query<{ email: string; role: Role; expires_at: string }>('SELECT email, role, expires_at FROM staff_invitations WHERE accepted_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 20', [new Date().toISOString()]);
+---
+<AdminLayout title="Utilisateurs" description="Invitez des collaborateurs et attribuez leurs accès.">
+  {error && <p class="admin-error" role="alert">{error}</p>}
+  {inviteUrl && <div class="admin-notice" role="status"><strong>Invitation créée.</strong><p>Copiez ce lien et transmettez-le à la personne concernée. Il expire dans 7 jours et ne sera plus affiché après avoir quitté cette page.</p><input aria-label="Lien d’invitation" readonly value={inviteUrl}></div>}
+  <section class="admin-panel"><h2>Inviter un collaborateur</h2><form method="post"><input type="hidden" name="csrf" value={admin.csrf}><label>Adresse e-mail<input type="email" name="email" required maxlength="254" autocomplete="off"></label><label>Rôle<select name="role">{Object.entries(roles).filter(([key]) => key !== 'super_admin').map(([key, label]) => <option value={key}>{label}</option>)}</select></label><p class="admin-help">Le lien permet à la personne de choisir son mot de passe. Seul un administrateur peut ensuite modifier son rôle ou désactiver son accès.</p><button class="admin-button">Créer une invitation</button></form></section>
+  <section class="admin-panel admin-table-wrap"><h2>Équipe</h2><table><thead><tr><th>Compte</th><th>Rôle</th><th>État</th><th>Actions</th></tr></thead><tbody>{users.map(user => <tr><td>{user.email}</td><td>{roles[user.role] || user.role}</td><td><span class="admin-badge">{user.active ? 'Actif' : 'Désactivé'}</span></td><td>{user.id !== admin.admin_id && <form action="/admin/action" method="post" data-admin-form><input type="hidden" name="csrf" value={admin.csrf}><input type="hidden" name="intent" value="user-status"><input type="hidden" name="id" value={user.id}><label class="admin-inline-label">Rôle<select name="role" aria-label={`Rôle de ${user.email}`}>{Object.entries(roles).map(([key, label]) => <option value={key} selected={key === user.role}>{label}</option>)}</select></label><label class="admin-inline-label">État<select name="active" aria-label={`État de ${user.email}`}><option value="1" selected={!!user.active}>Actif</option><option value="0" selected={!user.active}>Désactivé</option></select></label><p data-form-feedback role="status"></p><button class="admin-button secondary">Enregistrer</button></form>}</td></tr>)}</tbody></table></section>
+  {invitations.length > 0 && <section class="admin-panel admin-table-wrap"><h2>Invitations en attente</h2><table><thead><tr><th>Adresse e-mail</th><th>Rôle</th><th>Expire le</th></tr></thead><tbody>{invitations.map(invitation => <tr><td>{invitation.email}</td><td>{roles[invitation.role]}</td><td>{new Intl.DateTimeFormat('fr-MA', { timeZone: 'Africa/Casablanca', dateStyle: 'medium' }).format(new Date(invitation.expires_at))}</td></tr>)}</tbody></table></section>}
+</AdminLayout>

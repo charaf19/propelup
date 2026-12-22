@@ -1,12 +1,15 @@
 import { defineMiddleware } from 'astro:middleware';
 import { bootstrap, getSession } from './server/auth';
+import { can, routePermission } from './server/permissions';
 
 export const onRequest = defineMiddleware(async (context, next) => {
   if (context.url.pathname.startsWith('/admin')) {
     await bootstrap();
     const session = await getSession(context);
-    const publicRoute = ['/admin/login', '/admin/login/'].includes(context.url.pathname);
+    const publicRoute = ['/admin/login', '/admin/login/'].includes(context.url.pathname) || /^\/admin\/activation\/[a-f0-9]{64}\/?$/.test(context.url.pathname);
     if (!session && !publicRoute) return context.redirect('/admin/login/', 303);
+    const permission = routePermission(context.url.pathname);
+    if (session && permission && !can(session.role, permission)) return new Response('Accès refusé.', { status: 403 });
     context.locals.admin = session;
   }
   const response = await next();

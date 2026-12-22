@@ -1,0 +1,25 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { query } from '../../../server/db';
+import { can } from '../../../server/permissions';
+if (!can(Astro.locals.admin!.role, 'projects.manage')) return Astro.redirect('/admin/projets/');
+const clients = await query<{ id: string; company: string }>("SELECT id, company FROM clients WHERE status = 'active' ORDER BY company");
+const services = await query<{ id: string; title: string }>('SELECT id, title FROM services WHERE active = 1 ORDER BY display_order');
+const staff = await query<{ id: string; email: string }>('SELECT id, email FROM admins WHERE active = 1 ORDER BY email');
+const preferredClient = Astro.url.searchParams.get('client') || '';
+---
+<AdminLayout title="Nouveau projet" description="Associez le projet à un client et définissez son périmètre.">
+  {clients.length ? <form class="admin-panel admin-account" action="/admin/action" method="post" data-admin-form><AdminFields intent="project-create" />
+    <label>Client<select name="client_id" required>{clients.map(client => <option value={client.id} selected={client.id === preferredClient}>{client.company}</option>)}</select></label>
+    <label>Nom du projet<input name="title" required maxlength="180"></label>
+    <label>Expertise<select name="service_id"><option value="">À définir</option>{services.map(service => <option value={service.id}>{service.title}</option>)}</select></label>
+    <label>Description<textarea name="description" rows="5" maxlength="10000"></textarea></label>
+    <label>Responsable<select name="manager_id"><option value="">À attribuer</option>{staff.map(user => <option value={user.id}>{user.email}</option>)}</select></label>
+    <label>Début<input type="date" name="start_date"></label><label>Échéance<input type="date" name="deadline"></label>
+    <label>Valeur estimée (MAD)<input name="value_mad" inputmode="decimal" value="0"></label>
+    <label class="admin-checkbox"><input type="checkbox" name="template" value="1">Créer les étapes types de cette expertise</label>
+    <p class="admin-help">Les étapes types créent des tâches modifiables. Elles ne remplacent aucune tâche existante.</p>
+    <p data-form-feedback role="status"></p><button class="admin-button">Créer le projet</button>
+  </form> : <div class="admin-panel admin-empty"><h2>Créez d’abord un client actif.</h2><a class="admin-button" href="/admin/clients/nouveau/">Nouveau client</a></div>}
+</AdminLayout>

@@ -1,0 +1,44 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { getProjects } from '../../../server/projects';
+import { imageSlots, type Media } from '../../../server/content';
+import { filters } from '../../../portfolio';
+import { query } from '../../../server/db';
+const isNew = Astro.params.slug === 'nouveau';
+const project = (await getProjects(true)).find(item => item.slug === Astro.params.slug);
+if (!isNew && !project) return Astro.redirect('/admin/realisations/');
+const media = await query<Media>('SELECT id, name, alt FROM media ORDER BY created_at DESC');
+const images = [...Object.entries(imageSlots).map(([value, label]) => ({ value, label })), ...media.map(item => ({ value: `media:${item.id}`, label: item.name }))];
+---
+<AdminLayout title={isNew ? 'Nouvelle réalisation' : project!.title} description="Un projet réel exige l’accord de publication du client avant sa mise en ligne.">
+  <a slot="actions" href="/admin/realisations/">← Toutes les réalisations</a>
+  <form class="admin-editor" action="/admin/action" method="post" data-admin-form>
+    <AdminFields intent="portfolio" /><input type="hidden" name="version" value={project?.updated_at || ''}>
+    <section class="admin-panel"><h2>Le projet</h2>
+      <label>Titre<input name="title" value={project?.title} required maxlength="180"></label>
+      <label>Adresse<input name="slug" value={project?.slug} readonly={!isNew} required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="150" placeholder="nouveau-projet"></label>
+      <label>Client réel, si applicable<input name="client" value={project?.client || ''} maxlength="180"></label>
+      <label>Disciplines<input name="disciplines" value={project?.disciplines} required maxlength="300"></label>
+      <label>Résumé<textarea name="summary" required maxlength="1000" rows="3">{project?.summary}</textarea></label>
+      <label>Contexte et objectif<textarea name="brief" required maxlength="5000" rows="4">{project?.brief}</textarea></label>
+      <label>Direction créative<textarea name="direction" required maxlength="5000" rows="4">{project?.direction}</textarea></label>
+      <label>Mise en œuvre<textarea name="execution" required maxlength="5000" rows="4">{project?.execution}</textarea></label>
+      <label>Livrables, un par ligne<textarea name="deliverables" required maxlength="3000" rows="4">{project?.deliverables.join('\n')}</textarea></label>
+      <h2>Référencement</h2><label>Titre SEO<input name="seo_title" value={project?.seo_title} maxlength="180"></label><label>Description SEO<textarea name="seo_description" maxlength="500" rows="3">{project?.seo_description}</textarea></label>
+    </section>
+    <aside class="admin-panel admin-editor-settings"><h2>Publication</h2>
+      <label>Statut<select name="status"><option value="draft" selected={!project || project.status === 'draft'}>Brouillon</option><option value="published" selected={project?.status === 'published'}>Publié</option><option value="archived" selected={project?.status === 'archived'}>Archivé</option></select></label>
+      <label>Accord de publication du client<select name="client_approved"><option value="0" selected={!project?.client_approved}>À confirmer</option><option value="1" selected={project?.client_approved}>Accord reçu</option></select></label>
+      <label>Catégorie<select name="category">{filters.filter(item => item.id !== 'all').map(item => <option value={item.id} selected={project?.category === item.id}>{item.label}</option>)}</select></label>
+      <label>Ordre<input name="display_order" type="number" min="0" max="999" value={project?.display_order || 0} required></label>
+      <label>Mise en avant sur l’accueil<select name="featured"><option value="1" selected={!project || project.featured}>Oui</option><option value="0" selected={project?.featured === false}>Non</option></select></label>
+      <h2>Images</h2>
+      <label>Couverture<select name="image">{images.map(item => <option value={item.value} selected={project?.image === item.value}>{item.label}</option>)}</select></label>
+      <label>Description de la couverture<input name="alt" value={project?.alt} required maxlength="300"></label>
+      {[0,1].map(index => <><label>Image de galerie {index + 1}<select name={`gallery_image_${index + 1}`}><option value="">Aucune</option>{images.map(item => <option value={item.value} selected={project?.gallery[index]?.image === item.value}>{item.label}</option>)}</select></label><label>Description de cette image<input name={`gallery_alt_${index + 1}`} value={project?.gallery[index]?.alt} maxlength="300"></label></>)}
+      <p data-form-feedback role="status"></p><button class="admin-button">Enregistrer la réalisation</button>
+      {project?.status === 'published' && <a href={`/nos-realisations/${project.slug}/`} target="_blank" rel="noopener">Voir sur le site ↗</a>}
+    </aside>
+  </form>
+</AdminLayout>

@@ -1,0 +1,9 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getProjects } from '../../../server/projects';
+const projects = await getProjects(true);
+---
+<AdminLayout title="Réalisations" description="Présentez vos concepts et les projets que les clients ont autorisés à publier.">
+  <a slot="actions" class="admin-button" href="/admin/realisations/nouveau/">Ajouter une réalisation +</a>
+  <div class="admin-panel admin-table-wrap"><table><thead><tr><th>Projet</th><th>Catégorie</th><th>Statut</th><th>Ordre</th></tr></thead><tbody>{projects.map(project => <tr><td><a href={`/admin/realisations/${project.slug}/`}>{project.title}</a><small>{project.client || 'Concept de démonstration'}</small></td><td>{project.disciplines}</td><td><span class:list={['admin-badge', project.status === 'published' ? 'published' : 'archived']}>{project.status === 'published' ? 'Publié' : project.status === 'draft' ? 'Brouillon' : 'Archivé'}</span></td><td>{project.display_order + 1}</td></tr>)}</tbody></table></div>
+</AdminLayout>

@@ -1,0 +1,40 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { randomUUID } from 'node:crypto';
+import { transaction, rateLimit } from '../../../server/db';
+import { digest, hashPassword, sameOrigin, login } from '../../../server/auth';
+import { readForm, field } from '../../../server/forms';
+import { audit } from '../../../server/audit';
+const token = Astro.params.token || '';
+if (!/^[a-f0-9]{64}$/.test(token)) return Astro.redirect('/admin/login/', 303);
+const tokenHash = digest(token);
+let error = '';
+let invitation = await transaction(async db => (await db.rows<{ email: string; role: string }>('SELECT email, role FROM staff_invitations WHERE token_hash = ? AND accepted_at IS NULL AND expires_at > ?', [tokenHash, new Date().toISOString()]))[0]);
+if (Astro.request.method === 'POST') {
+  try {
+    if (!sameOrigin(Astro)) throw new Error('Origine invalide.');
+    if (!await rateLimit(`invite:${digest(Astro.clientAddress)}`, 15, 15)) throw new Error('Trop de tentatives. Réessayez dans 15 minutes.');
+    const form = await readForm(Astro.request, 10000);
+    const password = field(form, 'password', 200, true);
+    if (password.length < 14 || password !== field(form, 'confirm_password', 200, true)) throw new Error('Le mot de passe doit contenir 14 caractères minimum et correspondre à sa confirmation.');
+    const hash = await hashPassword(password);
+    const adminId = randomUUID();
+    const accepted = await transaction(async db => {
+      const [pending] = await db.rows<{ email: string; role: string; invited_by: string }>('SELECT email, role, invited_by FROM staff_invitations WHERE token_hash = ? AND accepted_at IS NULL AND expires_at > ?', [tokenHash, new Date().toISOString()]);
+      if (!pending) return null;
+      if ((await db.rows('SELECT id FROM admins WHERE email = ?', [pending.email])).length) return null;
+      const changed = await db.run('UPDATE staff_invitations SET accepted_at = ? WHERE token_hash = ? AND accepted_at IS NULL', [new Date().toISOString(), tokenHash]);
+      if (!changed) return null;
+      await db.run('INSERT INTO admins (id, email, password, role, active) VALUES (?, ?, ?, ?, 1)', [adminId, pending.email, hash, pending.role]);
+      return pending;
+    });
+    if (!accepted) throw new Error('Ce lien a expiré ou a déjà été utilisé.');
+    await audit(accepted.invited_by, 'staff.activated', 'staff', adminId, `Compte activé : ${accepted.email}`);
+    await login(Astro, adminId);
+    return Astro.redirect('/admin/', 303);
+  } catch (cause) { error = cause instanceof Error ? cause.message : 'Activation impossible.'; Astro.response.status = 400; }
+}
+---
+<AdminLayout title="Rejoindre PropelUp" description={invitation ? `Invitation pour ${invitation.email}` : 'Lien indisponible.'}>
+  {invitation ? <form class="admin-panel admin-account" method="post"><h2>Créer votre accès</h2>{error && <p class="admin-error" role="alert">{error}</p>}<p class="admin-help">Votre adresse e-mail est {invitation.email}. Choisissez un mot de passe personnel d’au moins 14 caractères.</p><label>Mot de passe<input type="password" name="password" required minlength="14" maxlength="200" autocomplete="new-password"></label><label>Confirmer le mot de passe<input type="password" name="confirm_password" required minlength="14" maxlength="200" autocomplete="new-password"></label><button class="admin-button">Activer mon compte</button></form> : <div class="admin-panel"><p>Ce lien a expiré ou a déjà été utilisé. Demandez une nouvelle invitation à l’administrateur.</p><a href="/admin/login/">Retour à la connexion</a></div>}
+</AdminLayout>

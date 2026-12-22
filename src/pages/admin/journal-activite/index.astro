@@ -1,0 +1,10 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { query } from '../../../server/db';
+const page = Math.max(1, Math.min(100000, Math.floor(Number(Astro.url.searchParams.get('page')) || 1)));
+const entries = await query<{ action: string; target_type: string; target_id: string; summary: string; created_at: string; email: string }>('SELECT audit_logs.action, audit_logs.target_type, audit_logs.target_id, audit_logs.summary, audit_logs.created_at, COALESCE(admins.email, ?) AS email FROM audit_logs LEFT JOIN admins ON admins.id = audit_logs.actor_id ORDER BY audit_logs.created_at DESC LIMIT 26 OFFSET ?', ['Ancien compte', (page - 1) * 25]);
+---
+<AdminLayout title="Journal d’activité" description="Modifications enregistrées par l’équipe.">
+  <div class="admin-panel admin-table-wrap">{entries.length ? <table><thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Élément</th><th>Détail</th></tr></thead><tbody>{entries.slice(0,25).map(entry => <tr><td>{new Intl.DateTimeFormat('fr-MA', { timeZone: 'Africa/Casablanca', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(entry.created_at))}</td><td>{entry.email}</td><td>{entry.action}</td><td>{entry.target_type} · {entry.target_id}</td><td>{entry.summary}</td></tr>)}</tbody></table> : <div class="admin-empty"><h2>Aucune activité enregistrée.</h2></div>}</div>
+  <nav class="admin-pagination" aria-label="Pagination">{page > 1 && <a href={`?page=${page - 1}`}>← Précédent</a>}{entries.length > 25 && <a href={`?page=${page + 1}`}>Suivant →</a>}</nav>
+</AdminLayout>

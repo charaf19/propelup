@@ -1,0 +1,31 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { query } from '../../server/db';
+import { can } from '../../server/permissions';
+const search = (Astro.url.searchParams.get('q') || '').trim().slice(0,120);
+const like = `%${search}%`;
+const role = Astro.locals.admin!.role;
+const results: { section: string; title: string; detail: string; href: string }[] = [];
+if (search.length >= 2) {
+  if (can(role, 'leads.read')) {
+    const leads = await query<{ id: string; name: string; company: string; email: string }>('SELECT id, name, company, email FROM leads WHERE name LIKE ? OR company LIKE ? OR email LIKE ? ORDER BY created_at DESC LIMIT 10', [like, like, like]);
+    results.push(...leads.map(item => ({ section: 'Prospect', title: item.name, detail: item.company || item.email, href: `/admin/prospects/${item.id}/` })));
+  }
+  if (can(role, 'clients.read')) {
+    const clients = await query<{ id: string; company: string; contact_name: string }>('SELECT id, company, contact_name FROM clients WHERE company LIKE ? OR contact_name LIKE ? OR email LIKE ? ORDER BY created_at DESC LIMIT 10', [like, like, like]);
+    results.push(...clients.map(item => ({ section: 'Client', title: item.company, detail: item.contact_name, href: `/admin/clients/${item.id}/` })));
+  }
+  if (can(role, 'projects.read')) {
+    const projects = await query<{ id: string; title: string; company: string }>('SELECT agency_projects.id, agency_projects.title, clients.company FROM agency_projects JOIN clients ON clients.id = agency_projects.client_id WHERE agency_projects.title LIKE ? OR clients.company LIKE ? ORDER BY agency_projects.created_at DESC LIMIT 10', [like, like]);
+    results.push(...projects.map(item => ({ section: 'Projet', title: item.title, detail: item.company, href: `/admin/projets/${item.id}/` })));
+  }
+  if (can(role, 'posts.read')) {
+    const posts = await query<{ id: string; title: string; status: string }>('SELECT id, title, status FROM posts WHERE title LIKE ? ORDER BY created_at DESC LIMIT 10', [like]);
+    results.push(...posts.map(item => ({ section: 'Article', title: item.title, detail: item.status === 'published' ? 'Publié' : 'Brouillon', href: `/admin/articles/${item.id}/` })));
+  }
+}
+---
+<AdminLayout title="Recherche" description={search ? `Résultats pour « ${search} »` : 'Retrouvez vos contenus et vos dossiers.'}>
+  <form class="admin-filters" method="get" role="search"><label>Rechercher<input type="search" name="q" value={search} required minlength="2" maxlength="120" autofocus></label><button class="admin-button">Rechercher</button></form>
+  <div class="admin-panel">{search.length < 2 ? <p class="admin-help">Saisissez au moins deux caractères.</p> : results.length ? <ul class="admin-search-results">{results.map(result => <li><span class="admin-badge">{result.section}</span><a href={result.href}>{result.title}</a><small>{result.detail}</small></li>)}</ul> : <div class="admin-empty"><h2>Aucun résultat.</h2><p>Essayez un autre nom ou mot clé.</p></div>}</div>
+</AdminLayout>

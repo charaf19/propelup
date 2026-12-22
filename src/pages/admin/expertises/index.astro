@@ -1,0 +1,8 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getServices } from '../../../server/services';
+const services = await getServices(true);
+---
+<AdminLayout title="Expertises" description="Modifiez les huit expertises et leur présentation sur le site.">
+  <div class="admin-panel admin-table-wrap"><table><thead><tr><th>Expertise</th><th>Visibilité</th><th>Ordre</th><th>Action</th></tr></thead><tbody>{services.map(service => <tr><td><a href={`/admin/expertises/${service.id}/`}>{service.title}</a></td><td><span class:list={['admin-badge', service.active ? 'published' : 'archived']}>{service.active ? 'Visible' : 'Masquée'}</span></td><td>{service.display_order + 1}</td><td><a href={`/admin/expertises/${service.id}/`}>Modifier →</a></td></tr>)}</tbody></table></div>
+</AdminLayout>

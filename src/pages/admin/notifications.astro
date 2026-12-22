@@ -1,0 +1,24 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { query } from '../../server/db';
+import { can } from '../../server/permissions';
+import { dateLabel } from '../../server/content';
+const role = Astro.locals.admin!.role;
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const notices: { title: string; detail: string; href: string; date: string }[] = [];
+if (can(role, 'leads.read')) {
+  const inquiries = await query<{ id: string; kind: string; name: string; created_at: string }>("SELECT id, kind, name, created_at FROM inquiries WHERE status = 'new' ORDER BY created_at DESC LIMIT 30");
+  notices.push(...inquiries.map(item => ({ title: item.kind === 'quote' ? 'Nouvelle demande de devis' : 'Nouveau message', detail: item.name, href: `/admin/demandes/${item.id}/`, date: item.created_at })));
+  const followUps = await query<{ id: string; name: string; follow_up_at: string }>("SELECT id, name, follow_up_at FROM leads WHERE follow_up_at <= ? AND stage NOT IN ('won', 'lost') ORDER BY follow_up_at LIMIT 30", [today]);
+  notices.push(...followUps.map(item => ({ title: 'Suivi commercial à effectuer', detail: item.name, href: `/admin/prospects/${item.id}/`, date: item.follow_up_at })));
+}
+if (can(role, 'tasks.read')) {
+  const assignedOnly = !can(role, 'tasks.manage');
+  const tasks = await query<{ id: string; title: string; due_date: string }>(`SELECT id, title, due_date FROM agency_tasks WHERE due_date < ? AND status <> 'done' ${assignedOnly ? 'AND assignee_id = ?' : ''} ORDER BY due_date LIMIT 30`, assignedOnly ? [today, Astro.locals.admin!.admin_id] : [today]);
+  notices.push(...tasks.map(item => ({ title: 'Tâche en retard', detail: item.title, href: `/admin/taches/${item.id}/`, date: item.due_date })));
+}
+notices.sort((a,b) => b.date.localeCompare(a.date));
+---
+<AdminLayout title="Notifications" description="Éléments demandant votre attention, calculés à partir des dossiers en cours.">
+  <div class="admin-panel">{notices.length ? <ul class="admin-search-results">{notices.map(item => <li><span class="admin-badge">{item.title}</span><a href={item.href}>{item.detail}</a><small>{dateLabel(item.date)}</small></li>)}</ul> : <div class="admin-empty"><h2>Rien à signaler pour le moment.</h2><p>Les nouvelles demandes, les suivis arrivés à échéance et les tâches en retard apparaîtront ici.</p></div>}</div>
+</AdminLayout>

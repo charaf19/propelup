@@ -11,7 +11,8 @@
     "check": "astro check",
     "build": "astro build",
     "preview": "node --env-file-if-exists=.env ./node_modules/astro/bin/astro.mjs preview",
-    "start": "node --env-file-if-exists=.env ./dist/server/entry.mjs"
+    "start": "node --env-file-if-exists=.env ./dist/server/entry.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.1",

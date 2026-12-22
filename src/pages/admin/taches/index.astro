@@ -1,0 +1,19 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { query } from '../../../server/db';
+import { taskStatuses, priorities, type AgencyTask } from '../../../server/agency';
+import { can } from '../../../server/permissions';
+const admin = Astro.locals.admin!;
+const manager = can(admin.role, 'tasks.manage');
+const status = Object.hasOwn(taskStatuses, Astro.url.searchParams.get('status') || '') ? Astro.url.searchParams.get('status')! : '';
+const page = Math.max(1, Math.min(100000, Math.floor(Number(Astro.url.searchParams.get('page')) || 1)));
+const where = [manager ? '1=1' : 'agency_tasks.assignee_id = ?']; const values: string[] = manager ? [] : [admin.admin_id];
+if (status) { where.push('agency_tasks.status = ?'); values.push(status); }
+const tasks = await query<AgencyTask & { project_title: string; assignee_email: string | null }>(`SELECT agency_tasks.*, agency_projects.title AS project_title, admins.email AS assignee_email FROM agency_tasks JOIN agency_projects ON agency_projects.id = agency_tasks.project_id LEFT JOIN admins ON admins.id = agency_tasks.assignee_id WHERE ${where.join(' AND ')} ORDER BY agency_tasks.due_date, agency_tasks.created_at LIMIT 26 OFFSET ${(page-1)*25}`, values);
+const pageURL = (number: number) => { const url = new URL(Astro.url); url.searchParams.set('page', String(number)); return url.pathname + url.search; };
+---
+<AdminLayout title="Tâches" description={manager ? 'Suivi des tâches de l’équipe.' : 'Vos tâches attribuées.'}>
+  <form class="admin-filters" method="get"><label>Statut<select name="status"><option value="">Tous les statuts</option>{Object.entries(taskStatuses).map(([key,label]) => <option value={key} selected={key === status}>{label}</option>)}</select></label><button class="admin-button secondary">Filtrer</button></form>
+  <div class="admin-panel admin-table-wrap">{tasks.length ? <table><thead><tr><th>Tâche</th><th>Projet</th><th>Responsable</th><th>État</th><th>Priorité</th><th>Échéance</th></tr></thead><tbody>{tasks.slice(0,25).map(task => <tr><td><a href={`/admin/taches/${task.id}/`}>{task.title}</a></td><td>{manager ? <a href={`/admin/projets/${task.project_id}/`}>{task.project_title}</a> : task.project_title}</td><td>{task.assignee_email || 'À attribuer'}</td><td><span class="admin-badge">{taskStatuses[task.status]}</span></td><td>{priorities[task.priority]}</td><td>{task.due_date || 'À planifier'}</td></tr>)}</tbody></table> : <div class="admin-empty"><h2>Aucune tâche à afficher.</h2></div>}</div>
+  <nav class="admin-pagination" aria-label="Pagination">{page > 1 && <a href={pageURL(page-1)}>← Précédent</a>}{tasks.length > 25 && <a href={pageURL(page+1)}>Suivant →</a>}</nav>
+</AdminLayout>

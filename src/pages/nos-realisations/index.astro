@@ -2,7 +2,9 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageCTA from '../../components/PageCTA.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
-import { filters, projects } from '../../portfolio';
+import { filters } from '../../portfolio';
+import { getProjects } from '../../server/projects';
+const projects = await getProjects();
 ---
 
 <SiteLayout title="Nos réalisations — PropelUp Agency" description="Explorez des concepts fictifs pour les services de PropelUp Agency en identité, digital, audiovisuel et événementiel." image="digital" imageAlt="Un tableau de bord sur un ordinateur portable.">

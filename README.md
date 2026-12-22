@@ -2,6 +2,8 @@
 
 Site en français avec Astro, TypeScript et un espace administrateur. Les pages, le blog, les images et les formulaires sont servis par Node.js. L’administration est accessible à /admin/.
 
+L’espace de gestion permet de modifier les expertises et les réalisations, suivre les prospects, convertir les prospects en clients, créer des projets et des tâches, inviter des collaborateurs et consulter un journal d’activité. Consultez [l’architecture et l’état des modules](docs/ARCHITECTURE.md) avant une mise en production.
+
 ## Développement local
 
 Utilisez Node.js 24.
@@ -24,11 +26,17 @@ Sans DATABASE_URL, le développement local crée data/propelup.sqlite. Les donn�
 - Les pages Devis et Messages proposent recherche, filtre par statut, détails de la demande et notes privées. Les statuts disponibles sont Nouveau, En cours, Traité et Archivé. « Répondre par e-mail » ouvre votre application de messagerie.
 - Images du site permet d’importer des JPEG, PNG et WebP, de modifier leur description accessible et de les associer aux emplacements existants. « Image d’origine » rétablit le visuel initial. Les photos partagées par plusieurs pages sont remplacées sur toutes ces pages.
 - Le blog propose titre, résumé, texte Markdown, couverture, brouillon, aperçu privé et publication. Passer un article publié en brouillon le retire du journal public. Son adresse reste fixe après la première publication.
+- Expertises et Réalisations pilotent les pages publiques correspondantes. Les réalisations liées à un client réel nécessitent la confirmation de son accord avant publication.
+- Les formulaires alimentent le tableau des prospects. Chaque demande conserve son contenu original et un lien vers sa fiche prospect. La conversion en client conserve ce lien et l’historique des demandes.
+- Projets et Tâches suivent les clients. La création d’un projet peut ajouter des tâches types selon l’expertise choisie. Les collaborateurs peuvent mettre à jour l’état des tâches qui leur sont attribuées.
+- Utilisateurs permet d’inviter un membre de l’équipe avec un lien valable sept jours. Le lien n’est affiché qu’une fois et doit être transmis par l’administrateur. L’activation choisit un mot de passe personnel.
+- Journal d’activité indique les modifications effectuées sur les contenus et les dossiers suivis.
+- La recherche parcourt les dossiers et contenus autorisés pour le rôle connecté. Les notifications signalent les nouvelles demandes, les suivis arrivés à échéance et les tâches en retard à partir des données actuelles.
 - Les articles publiés apparaissent immédiatement dans /blog/ et dans leur page dédiée.
 - Les deux formulaires publics enregistrent les demandes dans la base utilisée par l’administration. Une confirmation s’affiche après l’enregistrement. Les anciens paramètres Formspree ne sont plus utilisés. Les demandes historiques chez un prestataire externe doivent être importées séparément si nécessaire.
 - Le suivi et les articles refusent d’écraser une version modifiée dans une autre fenêtre. Un message permet de conserver le texte saisi avant de recharger.
 
-Les sessions durent huit heures. La déconnexion révoque la session courante. Un changement de mot de passe révoque toutes les sessions du compte. Les pages privées demandent une authentification, interdisent la mise en cache et sont exclues de l’indexation.
+Les sessions durent huit heures. La déconnexion révoque la session courante. Un changement de mot de passe révoque toutes les sessions du compte. Les pages privées demandent une authentification, interdisent la mise en cache et sont exclues de l’indexation. Les rôles limitent les pages et les actions côté serveur.
 
 ## Déploiement Hostinger Node.js
 
@@ -54,7 +62,7 @@ Créez ou associez une base MySQL dans Hostinger, puis configurez ces variables 
 | ADMIN_PASSWORD | Mot de passe initial unique de 14 caractères minimum |
 | HOST | 0.0.0.0 |
 
-Encodez les caractères spéciaux du nom d’utilisateur et du mot de passe dans DATABASE_URL. Utilisez les informations de connexion fournies par votre hébergeur. Les tables sont créées automatiquement au démarrage avec CREATE TABLE IF NOT EXISTS. Le compte de base doit disposer des autorisations de création, lecture, insertion, modification et suppression.
+Encodez les caractères spéciaux du nom d’utilisateur et du mot de passe dans DATABASE_URL. Utilisez les informations de connexion fournies par votre hébergeur. Les tables sont créées automatiquement au démarrage avec CREATE TABLE IF NOT EXISTS et des migrations versionnées. Le compte de base doit disposer des autorisations de création, lecture, insertion, modification et suppression. Sauvegardez la base avant la première mise à niveau.
 
 Les images importées, leurs variantes optimisées, les articles, les demandes et les sessions sont stockés dans MySQL. Ils survivent aux remplacements des fichiers de l’application. Les originaux sont réencodés en WebP en trois tailles et leurs métadonnées sont retirées. Les sauvegardes de la base doivent inclure les colonnes binaires des images.
 
@@ -70,9 +78,9 @@ Documentation officielle
 
 ## Vérification et organisation
 
-npm run check vérifie les types et les composants. npm run build génère l’application. npm start lance la version compilée.
+npm run check vérifie les types et les composants. npm test compile l’application puis exécute le test d’intégration avec une base SQLite temporaire, incluant la préservation d’anciennes demandes et images. npm run build génère l’application. npm start lance la version compilée.
 
-Les pages se trouvent dans src/pages/, les composants dans src/components/ et la logique serveur dans src/server/. src/site.ts contient la navigation et les expertises. src/portfolio.ts conserve les concepts du portfolio. src/styles/admin.css contient les styles de l’administration. Les styles publics partagés restent dans public/assets/.
+Les pages se trouvent dans src/pages/, les composants dans src/components/ et la logique serveur dans src/server/. src/site.ts et src/portfolio.ts servent de données initiales pour les expertises et les concepts du portfolio. Après migration, les pages publiques utilisent les enregistrements de la base. src/styles/admin.css contient les styles de l’administration. Les styles publics partagés restent dans public/assets/.
 
 Les coordonnées publiques de démonstration se remplacent avec les variables PUBLIC_CONTACT_EMAIL, PUBLIC_CONTACT_PHONE, PUBLIC_CONTACT_LOCATION, PUBLIC_INSTAGRAM_URL et PUBLIC_LINKEDIN_URL. Configurez ces valeurs avant la compilation. Ajustez aussi site dans astro.config.mjs si le domaine principal change.
 

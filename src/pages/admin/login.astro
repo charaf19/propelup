@@ -15,7 +15,7 @@ if (Astro.request.method === 'POST') {
       Astro.response.status = 429;
       error = 'Trop de tentatives. Réessayez dans 15 minutes.';
     } else {
-      const [admin] = await query<{ id: string; password: string }>('SELECT id, password FROM admins WHERE email = ?', [email]);
+      const [admin] = await query<{ id: string; password: string }>('SELECT id, password FROM admins WHERE email = ? AND active = 1', [email]);
       const valid = await verifyPassword(field(data, 'password', 200, true), admin?.password || `${'0'.repeat(32)}:${'0'.repeat(128)}`);
       if (admin && valid) { await login(Astro, admin.id); return Astro.redirect('/admin/', 303); }
       error = 'Adresse e-mail ou mot de passe incorrect.';

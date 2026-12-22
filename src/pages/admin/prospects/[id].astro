@@ -1,0 +1,31 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { query } from '../../../server/db';
+import { stages, type Lead } from '../../../server/leads';
+import { dateLabel } from '../../../server/content';
+import { can } from '../../../server/permissions';
+const [lead] = await query<Lead>('SELECT * FROM leads WHERE id = ?', [Astro.params.id || '']);
+if (!lead) return Astro.redirect('/admin/prospects/');
+const activities = await query<{ kind: string; summary: string; created_at: string }>('SELECT kind, summary, created_at FROM lead_activities WHERE lead_id = ? ORDER BY created_at DESC LIMIT 50', [lead.id]);
+const inquiries = await query<{ id: string; kind: string; created_at: string }>('SELECT id, kind, created_at FROM inquiries WHERE lead_id = ? ORDER BY created_at DESC LIMIT 30', [lead.id]);
+---
+<AdminLayout title={lead.name} description={lead.company || lead.email}>
+  <a slot="actions" href="/admin/prospects/">← Tous les prospects</a>
+  <div class="admin-detail-grid"><section class="admin-panel"><h2>Coordonnées et projet</h2>
+    <dl class="admin-facts">{[['E-mail', lead.email], ['Organisation', lead.company], ['Téléphone', lead.phone], ['Site', lead.website], ['Services', lead.services], ['Budget', lead.budget], ['Échéance', lead.deadline], ['Source', lead.source]].filter(([,value])=>value).map(([key,value]) => <div><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+    <h3>Projet</h3><p class="admin-message">{lead.description || 'À préciser avec le prospect.'}</p>
+    <h2>Historique</h2>{activities.length ? <ol>{activities.map(activity => <li><time datetime={activity.created_at}>{dateLabel(activity.created_at)}</time> · {activity.summary}</li>)}</ol> : <p>Aucune activité enregistrée.</p>}
+    {inquiries.length > 0 && <><h2>Demandes d’origine</h2><ul>{inquiries.map(inquiry => <li><a href={`/admin/demandes/${inquiry.id}/`}>{inquiry.kind === 'quote' ? 'Demande de devis' : 'Message'} du {dateLabel(inquiry.created_at)}</a></li>)}</ul></>}
+    {lead.client_id ? <p><a class="admin-button secondary" href={`/admin/clients/${lead.client_id}/`}>Voir la fiche client →</a></p> : can(Astro.locals.admin!.role, 'clients.manage') && lead.company && <form action="/admin/action" method="post" data-admin-form><AdminFields intent="lead-convert" /><input type="hidden" name="id" value={lead.id}><p data-form-feedback role="status"></p><button class="admin-button">Convertir en client →</button></form>}
+  </section>
+  {can(Astro.locals.admin!.role, 'leads.manage') && <form class="admin-panel" action="/admin/action" method="post" data-admin-form><AdminFields intent="lead" /><input type="hidden" name="id" value={lead.id}><input type="hidden" name="version" value={lead.updated_at}>
+    <h2>Suivi commercial</h2><label>Étape<select name="stage">{Object.entries(stages).map(([key,label]) => <option value={key} selected={lead.stage === key}>{label}</option>)}</select></label>
+    <label>Priorité<select name="priority"><option value="normal" selected={lead.priority === 'normal'}>Normale</option><option value="high" selected={lead.priority === 'high'}>Élevée</option><option value="urgent" selected={lead.priority === 'urgent'}>Urgente</option></select></label>
+    <label>Valeur estimée (MAD)<input name="value_mad" inputmode="decimal" value={(Number(lead.value_minor) / 100).toFixed(2)}></label>
+    <label>Prochain suivi<input name="follow_up_at" type="date" value={lead.follow_up_at?.slice(0,10) || ''}></label>
+    <label>Motif de perte, si applicable<input name="lost_reason" value={lead.lost_reason} maxlength="500"></label>
+    <label>Notes internes<textarea name="notes" rows="8" maxlength="10000">{lead.notes}</textarea></label>
+    <p data-form-feedback role="status"></p><button class="admin-button">Enregistrer le suivi</button>
+  </form>}</div>
+</AdminLayout>

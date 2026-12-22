@@ -2,9 +2,11 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PageCTA from '../../components/PageCTA.astro';
 import MediaImage from '../../components/MediaImage.astro';
-import { projects, projectPath } from '../../portfolio';
+import { projectPath } from '../../portfolio';
+import { getProjects } from '../../server/projects';
 import { routes } from '../../site';
 
+const projects = await getProjects();
 const index = projects.findIndex(project => project.slug === Astro.params.slug);
 if (index < 0) return Astro.redirect('/404');
 const project = projects[index];

@@ -1,0 +1,20 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { query } from '../../../server/db';
+import type { Client } from '../../../server/clients';
+import { can } from '../../../server/permissions';
+const search = (Astro.url.searchParams.get('q') || '').trim().slice(0,120);
+const status = ['active', 'inactive'].includes(Astro.url.searchParams.get('status') || '') ? Astro.url.searchParams.get('status')! : '';
+const page = Math.max(1, Math.min(100000, Math.floor(Number(Astro.url.searchParams.get('page')) || 1)));
+const where = ['1=1']; const values: string[] = [];
+if (search) { where.push('(company LIKE ? OR contact_name LIKE ? OR email LIKE ?)'); values.push(...Array(3).fill(`%${search}%`)); }
+if (status) { where.push('status = ?'); values.push(status); }
+const clients = await query<Client>(`SELECT * FROM clients WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 26 OFFSET ${(page-1)*25}`, values);
+const pageURL = (number: number) => { const url = new URL(Astro.url); url.searchParams.set('page', String(number)); return url.pathname + url.search; };
+---
+<AdminLayout title="Clients" description="Entreprises et contacts avec lesquels l’agence travaille.">
+  {can(Astro.locals.admin!.role, 'clients.manage') && <a slot="actions" class="admin-button" href="/admin/clients/nouveau/">Nouveau client +</a>}
+  <form class="admin-filters" method="get"><label>Rechercher<input type="search" name="q" value={search} placeholder="Entreprise, contact ou e-mail"></label><label>Statut<select name="status"><option value="">Tous les statuts</option><option value="active" selected={status === 'active'}>Actif</option><option value="inactive" selected={status === 'inactive'}>Inactif</option></select></label><button class="admin-button secondary">Filtrer</button></form>
+  <div class="admin-panel admin-table-wrap">{clients.length ? <table><thead><tr><th>Entreprise</th><th>Contact</th><th>Services</th><th>Statut</th></tr></thead><tbody>{clients.slice(0,25).map(client => <tr><td><a href={`/admin/clients/${client.id}/`}>{client.company}</a></td><td>{client.contact_name}<small>{client.email}</small></td><td>{client.services || 'À définir'}</td><td><span class="admin-badge">{client.status === 'active' ? 'Actif' : 'Inactif'}</span></td></tr>)}</tbody></table> : <div class="admin-empty"><h2>Aucun client à afficher.</h2><p>Créez un client ou convertissez un prospect existant.</p></div>}</div>
+  <nav class="admin-pagination" aria-label="Pagination">{page > 1 && <a href={pageURL(page-1)}>← Précédent</a>}{clients.length > 25 && <a href={pageURL(page+1)}>Suivant →</a>}</nav>
+</AdminLayout>

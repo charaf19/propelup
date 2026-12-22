@@ -9,8 +9,9 @@ interface Props extends FeatureImage {
 
 const { image, alt, sizes = '(max-width: 640px) 92vw, 46vw', eager = false } = Astro.props;
 const asset = sitePath(`/assets/images/${image}`);
-const override = await imageOverride(image);
-const source = (width: number) => override ? mediaURL(override.id, width) : `${asset}-${width}.webp`;
+const directId = image.startsWith('media:') ? image.slice(6) : '';
+const override = directId ? undefined : await imageOverride(image);
+const source = (width: number) => directId ? mediaURL(directId, width) : override ? mediaURL(override.id, width) : `${asset}-${width}.webp`;
 ---
 
 <img src={source(960)} srcset={`${source(520)} 520w, ${source(960)} 960w, ${source(1200)} 1200w`} sizes={sizes} alt={alt === '' ? '' : override?.alt || alt} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding={eager ? 'auto' : 'async'}>

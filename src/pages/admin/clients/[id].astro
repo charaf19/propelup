@@ -1,0 +1,19 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminFields from '../../../components/AdminFields.astro';
+import { query } from '../../../server/db';
+import type { Client } from '../../../server/clients';
+import { can } from '../../../server/permissions';
+import { dateLabel } from '../../../server/content';
+const [client] = await query<Client>('SELECT * FROM clients WHERE id = ?', [Astro.params.id || '']);
+if (!client) return Astro.redirect('/admin/clients/');
+const leads = await query<{ id: string; name: string; source: string; created_at: string }>('SELECT id, name, source, created_at FROM leads WHERE client_id = ? ORDER BY created_at DESC', [client.id]);
+const manager = client.account_manager_id ? (await query<{ email: string }>('SELECT email FROM admins WHERE id = ?', [client.account_manager_id]))[0] : null;
+const editable = can(Astro.locals.admin!.role, 'clients.manage');
+---
+<AdminLayout title={client.company} description={client.contact_name}>
+  <a slot="actions" href="/admin/clients/">← Tous les clients</a>
+  <div class="admin-detail-grid"><section class="admin-panel"><h2>Fiche client</h2><dl class="admin-facts">{[['Contact',client.contact_name],['E-mail',client.email],['Téléphone',client.phone],['Adresse',client.address],['ICE',client.ice],['RC',client.rc],['Site',client.website],['Services',client.services],['Responsable',manager?.email],['Statut',client.status === 'active' ? 'Actif' : 'Inactif']].filter(([,value]) => value).map(([name,value]) => <div><dt>{name}</dt><dd>{value}</dd></div>)}</dl><h3>Notes internes</h3><p class="admin-message">{client.notes || 'Aucune note.'}</p>{leads.length > 0 && <><h3>Prospects d’origine</h3><ul>{leads.map(lead => <li><a href={`/admin/prospects/${lead.id}/`}>{lead.name}</a> · {lead.source} · {dateLabel(lead.created_at)}</li>)}</ul></>}</section>
+  {editable && <form class="admin-panel" action="/admin/action" method="post" data-admin-form><AdminFields intent="client" /><input type="hidden" name="id" value={client.id}><input type="hidden" name="version" value={client.updated_at}><h2>Modifier la fiche</h2><label>Entreprise<input name="company" value={client.company} required maxlength="150"></label><label>Contact principal<input name="contact_name" value={client.contact_name} required maxlength="120"></label><label>E-mail<input type="email" name="email" value={client.email} required maxlength="254"></label><label>Téléphone<input name="phone" value={client.phone} maxlength="50"></label><label>Adresse<input name="address" value={client.address} maxlength="500"></label><label>ICE<input name="ice" value={client.ice} maxlength="30"></label><label>RC<input name="rc" value={client.rc} maxlength="30"></label><label>Site web<input name="website" value={client.website} maxlength="300"></label><label>Services<textarea name="services" rows="3" maxlength="3000">{client.services}</textarea></label><label>Statut<select name="status"><option value="active" selected={client.status === 'active'}>Actif</option><option value="inactive" selected={client.status === 'inactive'}>Inactif</option></select></label><label>Notes internes<textarea name="notes" rows="5" maxlength="10000">{client.notes}</textarea></label><p data-form-feedback role="status"></p><button class="admin-button">Enregistrer</button></form>}
+  </div>
+</AdminLayout>

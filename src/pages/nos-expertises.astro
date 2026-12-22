@@ -2,9 +2,12 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import PageCTA from '../components/PageCTA.astro';
 import MediaImage from '../components/MediaImage.astro';
-import { projects, projectPath } from '../portfolio';
-import { services } from '../site';
+import { projectPath } from '../portfolio';
+import { getProjects } from '../server/projects';
+import { getServices } from '../server/services';
 import '../styles/expertise.css';
+const services = await getServices();
+const projects = await getProjects();
 ---
 
 <SiteLayout title="Nos expertises — PropelUp Agency" description="Explorez les huit expertises de PropelUp Agency en communication, de la stratégie digitale à la production et à l’accompagnement." image="workshop" imageAlt="Des participants échangent autour d’une table de travail." surface="cinematic">

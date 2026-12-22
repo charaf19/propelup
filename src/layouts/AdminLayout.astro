@@ -2,14 +2,38 @@
 import Brand from '../components/Brand.astro';
 import Icons from '../components/Icons.astro';
 import '../styles/admin.css';
+import { can, routePermission } from '../server/permissions';
+import { query } from '../server/db';
 interface Props { title: string; description?: string; }
 const { title, description } = Astro.props;
 const admin = Astro.locals.admin;
 const path = Astro.url.pathname;
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+let notificationCount = 0;
+if (admin) {
+  if (can(admin.role, 'leads.read')) {
+    const [inbox] = await query<{ total: number }>("SELECT COUNT(*) AS total FROM inquiries WHERE status = 'new'");
+    const [followUps] = await query<{ total: number }>("SELECT COUNT(*) AS total FROM leads WHERE follow_up_at <= ? AND stage NOT IN ('won', 'lost')", [today]);
+    notificationCount += Number(inbox.total) + Number(followUps.total);
+  }
+  if (can(admin.role, 'tasks.read')) {
+    const sql = can(admin.role, 'tasks.manage') ? "SELECT COUNT(*) AS total FROM agency_tasks WHERE due_date < ? AND status <> 'done'" : "SELECT COUNT(*) AS total FROM agency_tasks WHERE due_date < ? AND status <> 'done' AND assignee_id = ?";
+    const [overdue] = await query<{ total: number }>(sql, can(admin.role, 'tasks.manage') ? [today] : [today, admin.admin_id]);
+    notificationCount += Number(overdue.total);
+  }
+}
 const tabs = [
   ['/admin/', 'Vue d’ensemble', 'chart'], ['/admin/demandes/?kind=quote', 'Demandes de devis', 'print'],
   ['/admin/demandes/?kind=contact', 'Messages', 'training'], ['/admin/articles/', 'Articles du blog', 'design'],
   ['/admin/images/', 'Images du site', 'video'], ['/admin/compte/', 'Mon compte', 'web'],
+  ['/admin/expertises/', 'Expertises', 'design'],
+  ['/admin/realisations/', 'Réalisations', 'video'],
+  ['/admin/prospects/', 'Prospects', 'chart'],
+  ['/admin/clients/', 'Clients', 'training'],
+  ['/admin/projets/', 'Projets', 'web'],
+  ['/admin/taches/', 'Tâches', 'chart'],
+  ['/admin/utilisateurs/', 'Utilisateurs', 'training'],
+  ['/admin/journal-activite/', 'Journal d’activité', 'print'],
 ];
 ---
 <!doctype html>
@@ -22,9 +46,9 @@ const tabs = [
   <body class:list={['admin-app', { 'admin-login-page': !admin }]}>
     <Icons />
     <a class="skip-link" href="#admin-main">Aller au contenu</a>
-    {admin && <aside class="admin-sidebar">
+    {admin && <aside id="admin-sidebar" class="admin-sidebar">
       <Brand /><span class="admin-space-label">Espace de gestion</span>
-      <nav aria-label="Administration">{tabs.map(([href, label, icon]) => {
+      <nav aria-label="Administration">{tabs.filter(([href]) => can(admin.role, routePermission(new URL(href, Astro.url).pathname) || 'dashboard.read')).map(([href, label, icon]) => {
         const url = new URL(href, Astro.url);
         const selected = url.pathname === '/admin/' ? path === url.pathname : path.startsWith(url.pathname) && (!url.search || url.searchParams.get('kind') === Astro.url.searchParams.get('kind'));
         return <a href={href} aria-current={selected ? 'page' : undefined}><svg class="icon" aria-hidden="true"><use href={`#icon-${icon}`} /></svg>{label}</a>;
@@ -34,6 +58,7 @@ const tabs = [
       </div>
     </aside>}
     <main id="admin-main" class="admin-main" tabindex="-1">
+      {admin && <div class="admin-topbar"><button type="button" class="admin-nav-toggle" data-nav-toggle aria-label="Afficher ou masquer la navigation" aria-expanded="false">☰</button><nav aria-label="Fil d’Ariane"><a href="/admin/">Administration</a><span aria-hidden="true"> / </span><span>{title}</span></nav><form action="/admin/recherche/" method="get" role="search"><label class="sr-only" for="admin-search">Rechercher dans l’administration</label><input id="admin-search" name="q" type="search" placeholder="Rechercher…" maxlength="120"></form><a class="admin-notification-link" href="/admin/notifications/" aria-label={`${notificationCount} notifications`}>Notifications{notificationCount > 0 && <strong>{notificationCount > 99 ? '99+' : notificationCount}</strong>}</a><a class="admin-user-link" href="/admin/compte/">{admin.email}</a></div>}
       <header class="admin-page-header"><div><p class="admin-kicker">PropelUp Agency</p><h1>{title}</h1>{description && <p>{description}</p>}</div><slot name="actions" /></header>
       {Astro.url.searchParams.has('saved') && <p class="admin-notice" role="status">Vos modifications ont été enregistrées.</p>}
       <slot />

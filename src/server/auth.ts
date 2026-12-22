@@ -30,11 +30,11 @@ export function bootstrap() {
   })();
 }
 
-export interface Session { id: string; admin_id: string; csrf: string; email: string; }
+export interface Session { id: string; admin_id: string; csrf: string; email: string; role: string; }
 export async function getSession(context: Pick<APIContext, 'cookies'>) {
   const token = context.cookies.get('propelup_session')?.value;
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
-  const [session] = await query<Session>('SELECT sessions.id, admin_id, csrf, email FROM sessions JOIN admins ON admins.id = sessions.admin_id WHERE sessions.id = ? AND expires > ?', [digest(token), new Date().toISOString()]);
+  const [session] = await query<Session>('SELECT sessions.id, admin_id, csrf, email, role FROM sessions JOIN admins ON admins.id = sessions.admin_id WHERE sessions.id = ? AND expires > ? AND admins.active = 1', [digest(token), new Date().toISOString()]);
   return session ?? null;
 }
 
