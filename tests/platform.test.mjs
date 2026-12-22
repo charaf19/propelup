@@ -116,6 +116,11 @@ test('migrations, access control, content publishing and inquiry association', a
   assert.equal(agencyProject.value_minor, 1200050);
   assert.equal(database.prepare('SELECT COUNT(*) AS total FROM agency_tasks WHERE project_id = ?').get(agencyProject.id).total, 5);
   assert.equal((await fetch(`${origin}/admin/projets/${agencyProject.id}/`, { headers: { Cookie: cookie } })).status, 200);
+  const dashboard = await fetch(`${origin}/admin/`, { headers: { Cookie: cookie } });
+  assert.equal(dashboard.status, 200);
+  const dashboardHTML = await dashboard.text();
+  assert.match(dashboardHTML, /Clients actifs/);
+  assert.match(dashboardHTML, /Pipeline commercial/);
 
   const project = database.prepare("SELECT * FROM portfolio_projects WHERE slug = 'ligne-claire'").get();
   const projectData = JSON.parse(project.data_json);

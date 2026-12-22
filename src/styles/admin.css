@@ -49,6 +49,11 @@
 .admin-metrics span { font-size: 12px; }
 .admin-metrics strong { font: 750 3.4rem/1.2 var(--heading); margin-top: 24px; }
 .admin-metrics .metric-arrow { position: absolute; right: 22px; bottom: 23px; font-size: 25px; }
+.admin-pipeline { display: grid; gap: 13px; }
+.admin-pipeline > div { display: grid; grid-template-columns: minmax(120px, 185px) minmax(0, 1fr) 35px; gap: 14px; align-items: center; font-size: 12px; }
+.admin-pipeline-track { height: 8px; border-radius: 8px; background: #edf0f3; overflow: hidden; }
+.admin-pipeline-track i { display: block; height: 100%; background: #f2654b; border-radius: inherit; }
+.admin-pipeline strong { text-align: right; }
 .admin-table-wrap { overflow-x: auto; }
 .admin-app table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
 .admin-app th { color: #526075; padding: 12px 14px; border-bottom: 1px solid #dce1e6; font-size: 11px; font-weight: 600; white-space: nowrap; }

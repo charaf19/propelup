@@ -3,24 +3,36 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import { query } from '../../server/db';
 import { dateLabel, statusLabels, type Inquiry } from '../../server/content';
 import { can } from '../../server/permissions';
+import { stages } from '../../server/leads';
 const seeLeads = can(Astro.locals.admin!.role, 'leads.read');
+const seeClients = can(Astro.locals.admin!.role, 'clients.read');
+const seeProjects = can(Astro.locals.admin!.role, 'projects.read');
+const seeTasks = can(Astro.locals.admin!.role, 'tasks.read');
 const seePosts = can(Astro.locals.admin!.role, 'posts.read');
 const seeMedia = can(Astro.locals.admin!.role, 'media.read');
-const [counts, posts, media, recent] = await Promise.all([
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const [counts, posts, media, recent, leadCounts, clients, projects, overdue] = await Promise.all([
   seeLeads ? query<{ kind: string; status: string; total: number }>('SELECT kind, status, COUNT(*) AS total FROM inquiries GROUP BY kind, status') : [],
   seePosts ? query<{ total: number }>("SELECT COUNT(*) AS total FROM posts WHERE status = 'published'") : [],
   seeMedia ? query<{ total: number }>('SELECT COUNT(*) AS total FROM media') : [],
   seeLeads ? query<Inquiry>('SELECT * FROM inquiries ORDER BY created_at DESC LIMIT 5') : [],
+  seeLeads ? query<{ stage: string; total: number }>('SELECT stage, COUNT(*) AS total FROM leads GROUP BY stage') : [],
+  seeClients ? query<{ total: number }>("SELECT COUNT(*) AS total FROM clients WHERE status = 'active'") : [],
+  seeProjects ? query<{ total: number }>("SELECT COUNT(*) AS total FROM agency_projects WHERE status IN ('active', 'waiting', 'review')") : [],
+  seeTasks ? query<{ total: number }>(`SELECT COUNT(*) AS total FROM agency_tasks WHERE due_date < ? AND status <> 'done' ${can(Astro.locals.admin!.role, 'tasks.manage') ? '' : 'AND assignee_id = ?'}`, can(Astro.locals.admin!.role, 'tasks.manage') ? [today] : [today, Astro.locals.admin!.admin_id]) : [],
 ]);
 const total = (kind: string) => counts.filter(row => row.kind === kind && row.status === 'new').reduce((sum, row) => sum + Number(row.total), 0);
+const totalLeads = leadCounts.reduce((sum, row) => sum + Number(row.total), 0);
 ---
-<AdminLayout title="Vue d’ensemble" description="Les dernières demandes et les contenus de votre agence.">
+<AdminLayout title="Vue d’ensemble" description="L’activité réelle de votre agence, au fil des dossiers enregistrés.">
   {can(Astro.locals.admin!.role, 'posts.write') && <a slot="actions" class="admin-button" href="/admin/articles/nouveau/">Écrire un article <span aria-hidden="true">↗</span></a>}
   <div class="admin-metrics">
-    {[...(seeLeads ? [[total('quote'), 'Nouveaux devis', '/admin/demandes/?kind=quote&status=new'], [total('contact'), 'Nouveaux messages', '/admin/demandes/?kind=contact&status=new']] : []), ...(seePosts ? [[posts[0].total, 'Articles publiés', '/admin/articles/']] : []), ...(seeMedia ? [[media[0].total, 'Images importées', '/admin/images/']] : [])].map(([count, label, href]) => <a href={String(href)}><span>{label}</span><strong>{count}</strong><span class="metric-arrow" aria-hidden="true">↗</span></a>)}
+    {[...(seeLeads ? [[Number(leadCounts.find(row => row.stage === 'new')?.total || 0), 'Nouveaux prospects', '/admin/prospects/?stage=new'], [total('quote'), 'Demandes de devis', '/admin/demandes/?kind=quote&status=new'], [total('contact'), 'Nouveaux messages', '/admin/demandes/?kind=contact&status=new']] : []), ...(seeClients ? [[clients[0].total, 'Clients actifs', '/admin/clients/?status=active']] : []), ...(seeProjects ? [[projects[0].total, 'Projets actifs', '/admin/projets/']] : []), ...(seeTasks ? [[overdue[0].total, 'Tâches en retard', '/admin/taches/']] : []), ...(seePosts ? [[posts[0].total, 'Articles publiés', '/admin/articles/']] : []), ...(seeMedia ? [[media[0].total, 'Images importées', '/admin/images/']] : [])].map(([count, label, href]) => <a href={String(href)}><span>{label}</span><strong>{count}</strong><span class="metric-arrow" aria-hidden="true">↗</span></a>)}
   </div>
+  {seeLeads && <section class="admin-panel"><div class="admin-section-heading"><h2>Pipeline commercial</h2><a href="/admin/prospects/">Voir les prospects →</a></div>{totalLeads ? <div class="admin-pipeline">{Object.entries(stages).map(([key,label]) => { const count = Number(leadCounts.find(row => row.stage === key)?.total || 0); return <div><span>{label}</span><div class="admin-pipeline-track"><i style={`width: ${count ? Math.max(4, count / totalLeads * 100) : 0}%`}></i></div><strong>{count}</strong></div>; })}</div> : <p class="admin-help">Aucun prospect enregistré pour le moment.</p>}</section>}
   {seeLeads && <section class="admin-panel"><div class="admin-section-heading"><h2>Dernières demandes</h2><a href="/admin/demandes/">Tout consulter →</a></div>
     {recent.length ? <div class="admin-table-wrap"><table><thead><tr><th>Contact</th><th>Demande</th><th>Statut</th><th>Reçue le</th></tr></thead><tbody>{recent.map(item => <tr><td><a href={`/admin/demandes/${item.id}/`}>{item.name}</a><small>{item.email}</small></td><td>{item.kind === 'quote' ? 'Devis' : 'Message'}</td><td><span class:list={['admin-badge', item.status]}>{statusLabels[item.status]}</span></td><td>{dateLabel(item.created_at)}</td></tr>)}</tbody></table></div> : <div class="admin-empty"><h3>La prochaine conversation commence ici.</h3><p>Les messages du formulaire Contact et les demandes de devis apparaîtront automatiquement dans cet espace.</p><a href="/contact/">Voir le formulaire de contact ↗</a></div>}
   </section>}
   <div class="admin-quick-links">{seeMedia && <a href="/admin/images/"><span>Votre identité en images</span><h2>Actualiser les visuels <span aria-hidden="true">↗</span></h2><p>Importez une photo et choisissez où elle apparaît sur le site.</p></a>}{seePosts && <a href="/admin/articles/nouveau/"><span>Le journal de l’agence</span><h2>Partager une nouvelle idée <span aria-hidden="true">↗</span></h2><p>Préparez un brouillon, relisez-le, puis publiez votre article.</p></a>}</div>
+  <div class="admin-quick-links">{can(Astro.locals.admin!.role, 'leads.manage') && <a href="/admin/prospects/nouveau/"><span>Commercial</span><h2>Nouveau prospect ↗</h2><p>Ajoutez une opportunité et planifiez son suivi.</p></a>}{can(Astro.locals.admin!.role, 'clients.manage') && <a href="/admin/clients/nouveau/"><span>Relation client</span><h2>Nouveau client ↗</h2><p>Créez une fiche client avec ses coordonnées et ses services.</p></a>}{can(Astro.locals.admin!.role, 'projects.manage') && <a href="/admin/projets/nouveau/"><span>Gestion de l’agence</span><h2>Nouveau projet ↗</h2><p>Ouvrez un projet lié à un client et organisez les tâches.</p></a>}</div>
 </AdminLayout>
